@@ -1,0 +1,32 @@
+# ROADMAP — Kore Checador Fase 1 (KE20-9482)
+
+Estado vivo del proyecto. Antes de trabajar, retoma la primera entrega no cerrada.
+Estados: `Pendiente` · `En curso` · `Aprobada (auto)` · `Bloqueada`.
+
+Demo: https://vlv-515.github.io/kore_checador/
+
+| # | Entrega | Jira | Estado | Commits | Tag |
+|---|---|---|---|---|---|
+| 0 | Base | KE20-9483 | Pendiente | — | — |
+| 1 | Autenticación y shell | KE20-9484 | Pendiente | — | — |
+| 2 | Checar (home del empleado) | KE20-9485 | Pendiente | — | — |
+| 3 | Mi registro y solicitudes | KE20-9486 | Pendiente | — | — |
+| 4 | Tablero admin | KE20-9487 | Pendiente | — | — |
+| 5 | Personas y áreas | KE20-9488 | Pendiente | — | — |
+| 6 | Solicitudes admin, registros y export | KE20-9489 | Pendiente | — | — |
+| 7 | Bitácora y configuración | KE20-9490 | Pendiente | — | — |
+| 8 | Demo final | KE20-9491 | Pendiente | — | — |
+
+## Checklist
+
+- [ ] Entrega 0 — KE20-9483 · Base
+- [ ] Entrega 1 — KE20-9484 · Autenticación y shell
+- [ ] Entrega 2 — KE20-9485 · Checar
+- [ ] Entrega 3 — KE20-9486 · Mi registro y solicitudes
+- [ ] Entrega 4 — KE20-9487 · Tablero admin
+- [ ] Entrega 5 — KE20-9488 · Personas y áreas
+- [ ] Entrega 6 — KE20-9489 · Solicitudes admin, registros y export
+- [ ] Entrega 7 — KE20-9490 · Bitácora y configuración
+- [ ] Entrega 8 — KE20-9491 · Demo final
+
+Detalle de cada entrega: `docs/entregas/entrega-N.md`.

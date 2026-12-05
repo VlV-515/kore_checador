@@ -25,6 +25,10 @@ const COLORES: Record<KToastTipo, string> = {
   host: {
     class:
       'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-k-lg border border-line-strong bg-surface px-4 py-3 text-fg shadow-lg',
+    '(mouseenter)': 'servicio.pausar(toast().id)',
+    '(mouseleave)': 'servicio.reanudar(toast().id)',
+    '(focusin)': 'servicio.pausar(toast().id)',
+    '(focusout)': 'servicio.reanudar(toast().id)',
   },
   template: `
     <k-icon [name]="icono()" [size]="20" [class]="color()" class="mt-0.5" />

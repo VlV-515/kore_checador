@@ -9,7 +9,7 @@ Demo: https://vlv-515.github.io/kore_checador/
 |---|---|---|---|---|---|
 | 0 | Base | KE20-9483 | Aprobada (auto) | `124f6b8..entrega-0` | `entrega-0` |
 | 1 | Autenticación y shell | KE20-9484 | Aprobada (auto) | `entrega-0..entrega-1` | `entrega-1` |
-| 2 | Checar (home del empleado) | KE20-9485 | Pendiente | — | — |
+| 2 | Checar (home del empleado) | KE20-9485 | Aprobada (auto) | `entrega-1..entrega-2` | `entrega-2` |
 | 3 | Mi registro y solicitudes | KE20-9486 | Pendiente | — | — |
 | 4 | Tablero admin | KE20-9487 | Pendiente | — | — |
 | 5 | Personas y áreas | KE20-9488 | Pendiente | — | — |
@@ -21,7 +21,7 @@ Demo: https://vlv-515.github.io/kore_checador/
 
 - [x] Entrega 0 — KE20-9483 · Base
 - [x] Entrega 1 — KE20-9484 · Autenticación y shell
-- [ ] Entrega 2 — KE20-9485 · Checar
+- [x] Entrega 2 — KE20-9485 · Checar
 - [ ] Entrega 3 — KE20-9486 · Mi registro y solicitudes
 - [ ] Entrega 4 — KE20-9487 · Tablero admin
 - [ ] Entrega 5 — KE20-9488 · Personas y áreas

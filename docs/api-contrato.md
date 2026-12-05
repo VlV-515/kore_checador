@@ -320,14 +320,18 @@ personas `invitado`).
   - Excepción: si el correo es de una persona en `baja` que **nunca activó** su cuenta (invitación cancelada), se
     reutiliza ese registro (`persona.reinvitada` en la bitácora) en lugar de crear otro.
   - Crea la invitación (vigencia 72 h) y un token de un solo uso, deja sin efecto los enlaces anteriores y envía el
-    correo de invitación. Bitácora: `invitacion.creada`.
-- **Errores:** 422 `VALIDACION` (`nombre` < 3 caracteres, correo inválido, rol desconocido, área inexistente o
+    correo de invitación. Bitácora: `invitacion.creada` con el id de la invitación como `entidadId` y `personaId` en
+    `despues`.
+- **Errores:** 422 `VALIDACION` (`nombre` fuera de 3 a 120 caracteres, correo inválido, rol desconocido, área inexistente o
   inactiva), 409 `CORREO_DUPLICADO`.
 
 ### `PATCH /api/v1/personas/:id`
 
 - **Body:** `ActualizarPersonaRequest` `{ rol?, areaId? }` (nombre y correo no cambian).
 - **Response 200:** `PersonaAdmin`. Bitácora: `persona.actualizada` con `antes` y `despues` (solo si algo cambió).
+- **Reglas:** el área se valida (existente y activa) solo si cambia. Si la persona está `invitado`, la invitación
+  pendiente se actualiza con el rol y el área nuevos. Cambiar el rol invalida las sesiones abiertas de esa persona
+  (el token lleva el rol): su siguiente petición da 401 y vuelve a iniciar sesión.
 - **Errores:** 404 `NO_ENCONTRADO`, 409 `PERSONA_DE_BAJA`, 409 `AUTO_ROL` (el admin no cambia su propio rol), 422
   `VALIDACION` (rol desconocido, área inexistente o inactiva).
 
@@ -340,13 +344,13 @@ personas `invitado`).
 ### `POST /api/v1/personas/:id/invitacion` — reenviar
 
 - **Response 200:** `PersonaAdmin` con la nueva invitación (72 h desde ahora). El enlace anterior deja de funcionar y se
-  envía un correo nuevo. Bitácora: `invitacion.reenviada`.
+  envía un correo nuevo. Bitácora: `invitacion.reenviada` (id de la invitación nueva).
 - **Errores:** 409 `NO_INVITADO` si la persona no está `invitado`.
 
 ### `DELETE /api/v1/personas/:id/invitacion` — cancelar
 
 - **Response 204.** La invitación queda `cancelada` y la persona pasa a `baja` (el enlace deja de funcionar). El correo
-  se puede volver a invitar. Bitácora: `invitacion.cancelada`.
+  se puede volver a invitar. Bitácora: `invitacion.cancelada` por cada invitación (con su id) y `persona.baja`.
 - **Errores:** 409 `NO_INVITADO`.
 
 ### `POST /api/v1/areas`

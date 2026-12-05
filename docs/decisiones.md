@@ -200,6 +200,9 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
   inmutable porque identifica el área en exportaciones.
 - **Consecuencia:** reactivar a una persona dada de baja queda fuera de la Fase 1 (no lo pide el prompt); se anotará
   como pendiente.
+- **Decisión:** el token de sesión lleva el rol; si un admin cambia el rol de otra persona, sus sesiones abiertas dejan
+  de valer (401) y entra de nuevo con el rol correcto, en lugar de ver una navegación que ya no le corresponde.
+- **Decisión:** la UI no ofrece "Dar de baja" en la fila propia; el servidor lo rechaza igual (409 `AUTO_BAJA`).
 
 ## ADR-029 · Menú de acciones en la capa superior (Entrega 5)
 

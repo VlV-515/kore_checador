@@ -15,3 +15,17 @@ parte del contrato con el backend Go. Todas las fechas son ISO-8601 UTC.
 | `Configuracion` | Límite semanal, umbrales de alerta y retención | Entrega 4 |
 
 El detalle de campos se completa en cada entrega junto con su endpoint en `docs/api-contrato.md`.
+
+## Checada (Entrega 2)
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | string | |
+| `personaId` | string | |
+| `tipo` | `ENTRADA` \| `INICIO_COMIDA` \| `FIN_COMIDA` \| `SALIDA` | |
+| `ts` | ISO UTC | Asignada por el servidor |
+| `ip` | string | Del request (demo: rangos RFC 5737) |
+| `userAgent` | string | Del request |
+| `origen` | `web` \| `slack` | |
+| `hash` / `hashPrev` | hex SHA-256 | Cadena por persona; génesis = 64 ceros |
+| `corrigeA` | string? | Solo checadas creadas al aprobar una solicitud |

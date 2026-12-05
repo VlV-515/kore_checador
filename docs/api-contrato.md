@@ -104,6 +104,48 @@ el back Go debe usar un KDF lento como bcrypt o argon2id). Token de sesión: JWT
 - **Errores:** los del token; 422 `VALIDACION` (`detalles.contrasena`).
 - **Reglas:** token de un solo uso. Bitácora: `contrasena.restablecida`.
 
+## Checadas (Entrega 2)
+
+Registro **append-only**: no hay endpoints para editar ni borrar. La secuencia válida es
+fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fuera.
+
+`Checada`: `{ id, personaId, tipo, ts, ip, userAgent, origen: "web"|"slack", hash, hashPrev, corrigeA? }`.
+
+- **Hash:** `hash = SHA-256(JSON canónico { personaId, tipo, ts, ip, userAgent, origen, corrigeA, hashPrev })`, en
+  hexadecimal. JSON canónico = llaves en orden alfabético, sin espacios, `corrigeA` ausente se escribe `null`.
+  La cadena es **por persona** en orden de inserción; la primera checada usa `hashPrev` = 64 ceros.
+- **Horas:** de `ENTRADA` a `SALIDA` menos la comida; una jornada que cruza medianoche cuenta para el día de su
+  `ENTRADA` (hora de México).
+
+### `GET /api/v1/checadas/hoy`
+- **Rol:** cualquier sesión (la persona del token).
+- **Response 200:** `JornadaHoy`
+  ```json
+  {
+    "estado": "en_jornada",
+    "permitidas": ["INICIO_COMIDA", "SALIDA"],
+    "checadas": [Checada],
+    "minutosTrabajados": 125,
+    "minutosComida": 0,
+    "ahora": "2026-12-04T17:05:00.000Z"
+  }
+  ```
+- **Reglas:** `estado` sale de la última checada (`fuera`, `en_jornada`, `en_comida`). `checadas` trae las jornadas
+  que empezaron hoy (hora de México) más la jornada abierta aunque haya empezado otro día. `ahora` es la hora del
+  servidor: el cliente la usa para su reloj.
+
+### `POST /api/v1/checadas`
+- **Rol:** cualquier sesión. **Request:** `{ "tipo": "ENTRADA" }` (solo el tipo).
+- **Response 201:** `Checada`.
+- **Errores:** 409 `SECUENCIA_INVALIDA` con `detalles.estado` y `detalles.permitidas` (separadas por coma);
+  422 `VALIDACION` si `tipo` no es válido.
+- **Reglas:** `ts`, `ip`, `userAgent`, `origen` y `hash` los asigna el servidor (nunca se aceptan del cliente).
+  Bitácora: `checada.registrada`.
+
+### `GET /api/v1/checadas/:id`
+- **Rol:** el dueño o `admin`. **Response 200:** `Checada`. **Errores:** 404 `NO_ENCONTRADO` (también si es de otra
+  persona, para no revelar ids).
+
 ## Solo demo (no implementar en la Fase 2)
 
 ### `GET /api/v1/demo/correos`

@@ -92,3 +92,25 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 ## ADR-016 · Cerrar sesión y toasts (Entrega 1)
 - **Decisión:** el aviso "Sesión expirada" es solo un toast (sin banner en el login). Logout siempre limpia la sesión
   local, incluso si la API falla.
+
+## ADR-017 · Hora de México con desfase fijo UTC−06:00 (Entrega 2)
+- **Contexto:** la semilla y los cálculos necesitan convertir horas locales de la Ciudad de México a UTC.
+- **Decisión:** desde 2022 la CDMX no tiene horario de verano; `mxAUtc()` usa UTC−06:00 fijo. Para mostrar se sigue
+  usando `Intl` con `America/Mexico_City`.
+- **Consecuencia:** si la regla cambiara, solo se ajusta `DESFASE_MX_HORAS`.
+
+## ADR-018 · Reloj con la hora del servidor (Entrega 2)
+- **Decisión:** Checar calcula el desfase entre `JornadaHoy.ahora` y el reloj del dispositivo y muestra la hora del
+  servidor; las horas de la jornada abierta se recalculan cada segundo en el cliente con las mismas reglas
+  (`agruparJornadas`). El valor oficial siempre es el del servidor.
+
+## ADR-019 · Panel "Modo demo" para probar el 409 (Entrega 2)
+- **Contexto:** la UI solo ofrece la acción válida, así que no hay forma natural de ver una secuencia inválida.
+- **Decisión:** con `environment.demo`, Checar muestra un panel plegable que envía cualquier tipo de checada; el
+  servidor responde 409 y la pantalla lo avisa con un toast. No existe fuera del demo.
+
+## ADR-020 · Semilla de checadas (Entrega 2)
+- **Decisión:** 15 días hacia atrás con patrones (`normal`, `temprano`, `tarde`, `partido`, `sobrecarga`, `flexible`,
+  `nocturno`, `abierta`), ausencias ocasionales y ~8 % de checadas por Slack. La empleada y la admin demo empiezan
+  hoy "fuera" para poder registrar su entrada. `sobrecarga` supera 46 h; `abierta` deja una jornada sin salida desde
+  el último día hábil (> 12 h).

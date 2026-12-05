@@ -253,6 +253,36 @@
     </k-card>
   </div>
 
+  <k-card
+    titulo="k-badge, k-stat y k-timeline"
+    descripcion="Estados, indicadores y eventos del día"
+    icon="activity"
+  >
+    <div class="flex flex-col gap-6">
+      <div class="flex flex-wrap gap-2">
+        <k-badge label="Fuera de jornada" />
+        <k-badge label="En jornada" tono="info" [punto]="true" [pulso]="true" />
+        <k-badge label="En comida" tono="special" [punto]="true" />
+        <k-badge label="Aprobada" tono="success" icon="check" />
+        <k-badge label="Sobre el límite" tono="warning" icon="alert-triangle" />
+        <k-badge label="Rechazada" tono="danger" icon="x" />
+        <k-badge label="Pendiente" tono="accent" />
+      </div>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <k-stat
+          label="Trabajado hoy"
+          valor="07:05"
+          detalle="Sin contar la comida"
+          icon="clock"
+          tono="info"
+        />
+        <k-stat label="Semana" valor="44 h" detalle="Límite 46 h" icon="calendar" tono="warning" />
+        <k-stat label="Cargando" [loading]="true" icon="activity" />
+      </div>
+      <k-timeline [items]="eventos" [seleccionable]="true" (itemClick)="alElegirEvento($event)" />
+    </div>
+  </k-card>
+
   <!-- API -->
   <k-card
     titulo="Backend simulado"

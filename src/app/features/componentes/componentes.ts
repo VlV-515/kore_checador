@@ -4,6 +4,7 @@ import { SaludService } from '../../core/services/salud.service';
 import { Salud } from '../../core/models';
 import {
   KAvatar,
+  KBadge,
   KButton,
   KButtonColor,
   KCard,
@@ -16,6 +17,9 @@ import {
   KModal,
   KSelect,
   KSelectOption,
+  KStat,
+  KTimeline,
+  KTimelineItem,
   ToastService,
 } from '../../shared/k-components';
 
@@ -31,6 +35,7 @@ interface Token {
   imports: [
     ReactiveFormsModule,
     KAvatar,
+    KBadge,
     KButton,
     KCard,
     KCheckbox,
@@ -40,6 +45,8 @@ interface Token {
     KMenu,
     KModal,
     KSelect,
+    KStat,
+    KTimeline,
   ],
   templateUrl: './componentes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +106,33 @@ export class Componentes {
     { valor: 'baja', label: 'Dar de baja', icon: 'trash', peligro: true },
   ];
 
+  protected readonly eventos: KTimelineItem[] = [
+    {
+      id: 'e1',
+      titulo: 'Entrada',
+      fecha: '09:02',
+      descripcion: 'Web · 203.0.113.24',
+      icon: 'log-in',
+      tono: 'success',
+    },
+    {
+      id: 'e2',
+      titulo: 'Inicio de comida',
+      fecha: '14:01',
+      descripcion: 'Slack · 198.51.100.7',
+      icon: 'coffee',
+      tono: 'special',
+    },
+    {
+      id: 'e3',
+      titulo: 'Fin de comida',
+      fecha: '14:58',
+      icon: 'coffee',
+      tono: 'special',
+      activo: true,
+    },
+  ];
+
   protected readonly modalAbierto = signal(false);
   protected readonly drawerAbierto = signal(false);
   protected readonly cargandoDemo = signal(false);
@@ -133,6 +167,10 @@ export class Componentes {
       error: 'No se puede registrar la salida sin una entrada.',
     } as const;
     this.toast.mostrar({ tipo, mensaje: mensajes[tipo] });
+  }
+
+  protected alElegirEvento(item: KTimelineItem): void {
+    this.toast.info(`${item.titulo} a las ${item.fecha}.`);
   }
 
   protected alSeleccionar(valor: string): void {

@@ -27,6 +27,7 @@ describe('MisSolicitudes', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(MisSolicitudes);
+    fixture.detectChanges();
     return { fixture, http: TestBed.inject(HttpTestingController) };
   }
 
@@ -53,10 +54,29 @@ describe('MisSolicitudes', () => {
     (fixture.componentInstance as unknown as { cambiarFiltro(v: unknown): void }).cambiarFiltro(
       'pendiente',
     );
+    fixture.detectChanges();
     const req = http.expectOne((r) => r.url === '/api/v1/solicitudes');
     expect(req.request.params.get('estado')).toBe('pendiente');
     req.flush(lista([]));
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('No tienes solicitudes pendientes.');
+  });
+
+  it('pagina con "Ver más" y conserva las anteriores', async () => {
+    const { fixture, http } = crear();
+    const otra = { ...rechazada, id: 's-2' };
+    http
+      .expectOne((r) => r.url === '/api/v1/solicitudes')
+      .flush({ items: [rechazada], total: 2, pagina: 1, tamanoPagina: 20 });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Ver más (1)');
+    (fixture.componentInstance as unknown as { verMas(): void }).verMas();
+    fixture.detectChanges();
+    const req = http.expectOne((r) => r.url === '/api/v1/solicitudes');
+    expect(req.request.params.get('pagina')).toBe('2');
+    req.flush({ items: [otra], total: 2, pagina: 2, tamanoPagina: 20 });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('li.rounded-k').length).toBe(2);
+    expect(fixture.nativeElement.textContent).not.toContain('Ver más');
   });
 });

@@ -70,6 +70,17 @@
         </li>
       }
     </ul>
+    @if (hayMas()) {
+      <div class="flex justify-center">
+        <k-button
+          [label]="'Ver más (' + (total() - items().length) + ')'"
+          color="secondary"
+          icon="chevron-down"
+          [loading]="cargando()"
+          (onClick)="verMas()"
+        />
+      </div>
+    }
   }
 </div>
 

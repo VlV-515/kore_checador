@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { EstadoSolicitud, Solicitud } from '../../../core/models';
+import { catchError, map, of, switchMap } from 'rxjs';
+import { EstadoSolicitud, Lista, Solicitud } from '../../../core/models';
 import { SolicitudesService } from '../../../core/services/solicitudes.service';
 import { fechaHoraMx } from '../../../core/utils/fechas-mx';
 import {
@@ -15,6 +17,8 @@ import { ESTADO_SOLICITUD, TIPO_CHECADA } from '../../../shared/presentacion/che
 import { NuevaSolicitud } from '../nueva-solicitud/nueva-solicitud';
 
 type FiltroEstado = EstadoSolicitud | 'todas';
+
+const TAMANO_PAGINA = 20;
 
 /** Mis solicitudes de corrección con su estado y la respuesta del administrador. */
 @Component({
@@ -38,10 +42,14 @@ export class MisSolicitudes {
 
   protected readonly control = new FormControl<FiltroEstado>('todas', { nonNullable: true });
   protected readonly filtro = signal<FiltroEstado>('todas');
+  private readonly pagina = signal(1);
+  private readonly recarga = signal(0);
   protected readonly items = signal<Solicitud[]>([]);
+  protected readonly total = signal(0);
   protected readonly cargando = signal(true);
   protected readonly error = signal(false);
   protected readonly modalNueva = signal(false);
+  protected readonly hayMas = computed(() => this.items().length < this.total());
   protected readonly vacio = computed(() =>
     this.filtro() === 'todas'
       ? 'Aún no has enviado solicitudes de corrección.'
@@ -49,30 +57,49 @@ export class MisSolicitudes {
   );
 
   constructor() {
-    this.cargar();
+    // switchMap cancela la consulta anterior al cambiar de filtro: no llegan respuestas ni errores tardíos.
+    toObservable(
+      computed(() => ({ filtro: this.filtro(), pagina: this.pagina(), recarga: this.recarga() })),
+    )
+      .pipe(
+        switchMap(({ filtro, pagina }) => {
+          this.cargando.set(true);
+          this.error.set(false);
+          return this.solicitudes
+            .listar({
+              estado: filtro === 'todas' ? undefined : filtro,
+              pagina,
+              tamanoPagina: TAMANO_PAGINA,
+            })
+            .pipe(
+              map((lista): Lista<Solicitud> | null => lista),
+              catchError(() => of(null)),
+            );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((lista) => {
+        if (lista) {
+          this.items.update((previas) =>
+            lista.pagina === 1 ? lista.items : [...previas, ...lista.items],
+          );
+          this.total.set(lista.total);
+        } else this.error.set(true);
+        this.cargando.set(false);
+      });
   }
 
   protected cambiarFiltro(valor: unknown): void {
     this.filtro.set((valor as FiltroEstado | null) ?? 'todas');
-    this.cargar();
+    this.pagina.set(1);
+  }
+
+  protected verMas(): void {
+    this.pagina.update((p) => p + 1);
   }
 
   protected cargar(): void {
-    const filtro = this.filtro();
-    this.cargando.set(true);
-    this.error.set(false);
-    this.solicitudes
-      .listar({ estado: filtro === 'todas' ? undefined : filtro, tamanoPagina: 100 })
-      .subscribe({
-        next: (r) => {
-          if (filtro !== this.filtro()) return;
-          this.items.set(r.items);
-          this.cargando.set(false);
-        },
-        error: () => {
-          this.error.set(true);
-          this.cargando.set(false);
-        },
-      });
+    this.pagina.set(1);
+    this.recarga.update((n) => n + 1);
   }
 }

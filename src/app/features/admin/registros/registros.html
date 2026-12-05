@@ -1,7 +1,9 @@
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-semibold text-fg">Registros</h1>
+      <h1 #encabezado tabindex="-1" class="text-2xl font-semibold text-fg focus:outline-none">
+        Registros
+      </h1>
       <p class="text-sm text-muted">{{ titulo() }} · fechas y horas de México</p>
     </div>
     <div class="flex flex-wrap gap-2">
@@ -9,14 +11,14 @@
         label="Exportar CSV"
         color="secondary"
         icon="download"
-        [disabled]="!datos() || cargando()"
+        [disabled]="!datos() || cargando() || fechaIncompleta()"
         (onClick)="exportarCsv()"
       />
       <k-button
         label="Exportar PDF"
         color="secondary"
         icon="file-text"
-        [disabled]="!datos() || cargando()"
+        [disabled]="!datos() || cargando() || fechaIncompleta()"
         (onClick)="exportarPdf()"
       />
     </div>
@@ -63,6 +65,12 @@
     />
   </div>
 
+  @if (fechaIncompleta()) {
+    <p class="flex items-center gap-2 text-sm text-warning" role="status">
+      <k-icon name="alert-circle" [size]="16" /> Completa las dos fechas para aplicar el periodo; se
+      muestra el anterior.
+    </p>
+  }
   @if (errorPeriodo(); as e) {
     <p class="flex items-center gap-2 text-sm text-danger" role="alert">
       <k-icon name="alert-circle" [size]="16" /> {{ e }}
@@ -185,6 +193,12 @@
                     {{ fechaHoraMx(s.confirmadaEn) }} ·
                     {{ formatoHHMM(s.minutosConfirmados ?? 0) }} h
                   </span>
+                  @if (cambioTrasConfirmar(s)) {
+                    <span class="basis-full text-xs text-warning">
+                      Corregida después de confirmar: ahora suma
+                      {{ formatoHHMM(s.minutosActuales ?? 0) }} h.
+                    </span>
+                  }
                 } @else {
                   <k-badge label="Sin confirmar" tono="neutral" />
                 }

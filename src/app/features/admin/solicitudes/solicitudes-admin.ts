@@ -86,7 +86,12 @@ export class SolicitudesAdmin {
 
   protected readonly pagina = signal(1);
   private readonly recarga = signal(0);
-  protected readonly lista = signal<Lista<Solicitud> | null>(null);
+  private readonly respuesta = signal<{ filtro: string; lista: Lista<Solicitud> } | null>(null);
+  /** Lista solo si corresponde al filtro actual (si falla otro filtro no se muestran datos de uno distinto). */
+  protected readonly lista = computed(() => {
+    const r = this.respuesta();
+    return r && r.filtro === this.filtro() ? r.lista : null;
+  });
   protected readonly cargando = signal(true);
   protected readonly error = signal(false);
 
@@ -128,20 +133,20 @@ export class SolicitudesAdmin {
               tamanoPagina: TAMANO_PAGINA,
             })
             .pipe(
-              map((l): Lista<Solicitud> | null => l),
-              catchError(() => of(null)),
+              map((l): { e: string; l: Lista<Solicitud> | null } => ({ e, l })),
+              catchError(() => of({ e, l: null })),
             );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((l) => {
+      .subscribe(({ e, l }) => {
         if (l && !l.items.length && l.total > 0 && this.pagina() > 1) {
           this.pagina.set(Math.ceil(l.total / TAMANO_PAGINA));
           return;
         }
         this.cargando.set(false);
         this.error.set(!l);
-        if (l) this.lista.set(l);
+        if (l) this.respuesta.set({ filtro: e, lista: l });
         if (this.enfocarTitulo) {
           this.enfocarTitulo = false;
           afterNextRender(() => this.titulo().nativeElement.focus(), { injector: this.injector });

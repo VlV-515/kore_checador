@@ -3,6 +3,7 @@ import {
   DiaRegistro,
   RegistroPersona,
   RegistrosPeriodo,
+  SemanaPeriodo,
 } from '../../../core/models';
 import { CeldaCsv, aCsv } from '../../../core/utils/csv';
 import { fechaCortaClave, lunesDe, partesMx } from '../../../core/utils/fechas-mx';
@@ -50,9 +51,18 @@ function diaDe(c: ChecadaRegistro, dias: readonly DiaRegistro[]): DiaRegistro | 
 
 function confirmacionDe(r: RegistroPersona, lunes: string): string {
   const s = r.semanas.find((x) => x.semana === lunes);
-  return s?.confirmadaEn
-    ? `${fechaNumerica(s.confirmadaEn)} ${horaNumerica(s.confirmadaEn, false)}`
-    : 'Sin confirmar';
+  if (!s?.confirmadaEn) return 'Sin confirmar';
+  const fecha = `${fechaNumerica(s.confirmadaEn)} ${horaNumerica(s.confirmadaEn, false)}`;
+  return cambioTrasConfirmar(s) ? `${fecha} (corregida después)` : fecha;
+}
+
+/** La semana confirmada cambió después (una corrección aprobada movió sus horas). */
+export function cambioTrasConfirmar(s: SemanaPeriodo): boolean {
+  return (
+    !!s.confirmadaEn &&
+    s.minutosActuales !== undefined &&
+    s.minutosActuales !== (s.minutosConfirmados ?? 0)
+  );
 }
 
 export const ENCABEZADOS_CSV = [
@@ -263,7 +273,7 @@ export function registrosAPdf(datos: RegistrosPeriodo): Uint8Array {
     asegurar(16 * r.semanas.length + 10);
     for (const s of r.semanas) {
       const texto = s.confirmadaEn
-        ? `Semana del ${fechaClave(s.semana)}: confirmada el ${fechaNumerica(s.confirmadaEn)} a las ${horaNumerica(s.confirmadaEn, false)} (${formatoHHMM(s.minutosConfirmados ?? 0)} h)`
+        ? `Semana del ${fechaClave(s.semana)}: confirmada el ${fechaNumerica(s.confirmadaEn)} a las ${horaNumerica(s.confirmadaEn, false)} (${formatoHHMM(s.minutosConfirmados ?? 0)} h)${cambioTrasConfirmar(s) ? ` · corregida después: ${formatoHHMM(s.minutosActuales ?? 0)} h` : ''}`
         : `Semana del ${fechaClave(s.semana)}: sin confirmar`;
       actual.push({
         tipo: 'texto',

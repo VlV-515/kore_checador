@@ -73,6 +73,8 @@ export class RevisarSolicitud {
         this.comentario.reset('');
         this.comentario.setValidators([Validators.maxLength(500)]);
         this.original.set(null);
+        // Una petición de otra solicitud (o de antes de cerrar) no bloquea los botones de esta.
+        this.enviando.set(null);
       });
       if (!s.checadaId) return;
       untracked(() => this.cargandoOriginal.set(true));
@@ -124,9 +126,12 @@ export class RevisarSolicitud {
         ? this.solicitudes.aprobar(s.id, { comentario })
         : this.solicitudes.rechazar(s.id, { comentario });
     const nombre = this.persona()?.nombre ?? 'la persona';
+    // La respuesta puede llegar con el drawer cerrado o mostrando otra solicitud: solo toca la vista si sigue siendo la misma.
+    const vigente = () => this.abierto() && this.solicitud()?.id === s.id;
     peticion.subscribe({
       next: (r) => {
-        this.enviando.set(null);
+        const misma = vigente();
+        if (misma) this.enviando.set(null);
         this.toast.exito(
           accion === 'aprobar'
             ? `Se agregó la checada corregida de ${nombre}.`
@@ -134,14 +139,15 @@ export class RevisarSolicitud {
           accion === 'aprobar' ? 'Solicitud aprobada' : 'Solicitud rechazada',
         );
         this.resuelta.emit(r);
-        this.abierto.set(false);
+        if (misma) this.abierto.set(false);
       },
       error: (e: unknown) => {
-        this.enviando.set(null);
+        const misma = vigente();
+        if (misma) this.enviando.set(null);
         if (esFallaTransitoria(e)) return;
         const api = apiErrorDe(e);
         const campo = api?.detalles?.['comentario'];
-        if (campo) {
+        if (campo && misma) {
           this.comentario.setErrors({ servidor: campo });
           this.comentario.markAsTouched();
           return;
@@ -153,7 +159,7 @@ export class RevisarSolicitud {
         // Ya resuelta por otra persona o checada corregida: la lista se actualiza.
         if (api && (api.codigo === 'SOLICITUD_RESUELTA' || api.codigo === 'CHECADA_YA_CORREGIDA')) {
           this.resuelta.emit(s);
-          this.abierto.set(false);
+          if (misma) this.abierto.set(false);
         }
       },
     });

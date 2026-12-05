@@ -1,12 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -48,7 +52,12 @@ import {
   ToastService,
 } from '../../../shared/k-components';
 import { ESTADO_SOLICITUD, TIPO_CHECADA } from '../../../shared/presentacion/checadas';
-import { nombreArchivo, registrosACsv, registrosAPdf } from './exportar-registros';
+import {
+  cambioTrasConfirmar,
+  nombreArchivo,
+  registrosACsv,
+  registrosAPdf,
+} from './exportar-registros';
 
 const TODAS = 'todas';
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -64,6 +73,13 @@ interface Filtro {
 /** Primer día del mes (México) de una clave `YYYY-MM-DD`. */
 function inicioMes(clave: string): string {
   return `${clave.slice(0, 7)}-01`;
+}
+
+/** `YYYY-MM-DD` que existe en el calendario (rechaza p. ej. `2026-02-30`). */
+function fechaReal(valor: string | undefined | null): valor is string {
+  if (!valor || !FECHA.test(valor)) return false;
+  const d = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === valor;
 }
 
 function diasEntre(desde: string, hasta: string): number {
@@ -141,8 +157,8 @@ export class Registros {
     return {
       personaId: this.persona() || TODAS,
       areaId: this.area() || TODAS,
-      desde: desde && FECHA.test(desde) ? desde : inicioMes(hoy),
-      hasta: hasta && FECHA.test(hasta) ? hasta : hoy,
+      desde: fechaReal(desde) ? desde : inicioMes(hoy),
+      hasta: fechaReal(hasta) ? hasta : hoy,
     };
   });
   /** Error del periodo detectado antes de pedirlo. */
@@ -163,6 +179,10 @@ export class Registros {
   });
 
   private readonly recarga = signal(0);
+  /** Hay una fecha vacía o inválida en el formulario (no se aplicó). */
+  protected readonly fechaIncompleta = signal(false);
+  private readonly tituloRef = viewChild<ElementRef<HTMLElement>>('encabezado');
+  private readonly injector = inject(Injector);
   private readonly respuesta = signal<{ clave: string; datos: RegistrosPeriodo } | null>(null);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -202,7 +222,10 @@ export class Registros {
     // La URL manda: el formulario refleja el filtro vigente.
     effect(() => {
       const f = this.filtro();
-      untracked(() => this.formulario.setValue(f, { emitEvent: false }));
+      untracked(() => {
+        this.formulario.setValue(f, { emitEvent: false });
+        this.fechaIncompleta.set(false);
+      });
     });
     this.formulario.valueChanges
       .pipe(debounceTime(350), takeUntilDestroyed())
@@ -246,9 +269,9 @@ export class Registros {
       });
   }
 
-  private navegar(f: Partial<Filtro>): void {
+  private navegar(f: Partial<Filtro>): Promise<boolean> {
     const actual = { ...this.filtro(), ...f };
-    void this.router.navigate([], {
+    return this.router.navigate([], {
       queryParams: {
         persona: actual.personaId === TODAS ? null : actual.personaId,
         area: actual.areaId === TODAS ? null : actual.areaId,
@@ -259,33 +282,46 @@ export class Registros {
     });
   }
 
-  /** Lleva a la URL lo que hay en el formulario (las fechas incompletas se ignoran). */
+  /**
+   * Lleva a la URL lo que hay en el formulario. Una fecha vacía o incompleta no se aplica: se avisa y se bloquea la
+   * exportación hasta completarla, para no exportar un periodo distinto al que se ve.
+   */
   protected aplicar(): void {
     const v = this.formulario.getRawValue();
+    this.fechaIncompleta.set(!fechaReal(v.desde) || !fechaReal(v.hasta));
     this.navegar({
       personaId: v.personaId,
       areaId: v.areaId,
-      ...(FECHA.test(v.desde) ? { desde: v.desde } : {}),
-      ...(FECHA.test(v.hasta) ? { hasta: v.hasta } : {}),
+      ...(fechaReal(v.desde) ? { desde: v.desde } : {}),
+      ...(fechaReal(v.hasta) ? { hasta: v.hasta } : {}),
     });
   }
 
   protected esteMes(): void {
+    this.hoy.set(diaClaveMx(new Date()));
+    this.fechaIncompleta.set(false);
     this.navegar({ desde: inicioMes(this.hoy()), hasta: this.hoy() });
   }
 
   protected mesAnterior(): void {
+    this.hoy.set(diaClaveMx(new Date()));
+    this.fechaIncompleta.set(false);
     const inicio = inicioMes(this.hoy());
     const fin = new Date(Date.parse(inicio) - 86_400_000).toISOString().slice(0, 10);
     this.navegar({ desde: inicioMes(fin), hasta: fin });
   }
 
   protected verDetalle(r: RegistroPersona): void {
-    this.navegar({ personaId: r.personaId });
+    void this.navegar({ personaId: r.personaId }).then(() => this.enfocarTitulo());
   }
 
   protected verTodas(): void {
-    this.navegar({ personaId: TODAS });
+    void this.navegar({ personaId: TODAS }).then(() => this.enfocarTitulo());
+  }
+
+  /** El botón que tenía el foco desaparece al cambiar de vista: el foco va al título. */
+  private enfocarTitulo(): void {
+    afterNextRender(() => this.tituloRef()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected reintentar(): void {
@@ -320,19 +356,27 @@ export class Registros {
     return r.dias.filter((d) => d.checadas.length);
   }
 
-  /** Checadas del día con la original reemplazada justo antes de su corrección. */
+  /** Checadas del día con las reemplazadas (toda la cadena de `corrigeA`, de la más antigua) antes de su corrección. */
   protected checadasDia(r: RegistroPersona, dia: DiaRegistro): ChecadaRegistro[] {
     const salida: ChecadaRegistro[] = [];
     for (const c of dia.checadas) {
       const registro = r.checadas.find((x) => x.id === c.id) ?? c;
-      if (registro.corrigeA) {
-        const original = r.checadas.find((x) => x.id === registro.corrigeA);
-        if (original) salida.push(original);
+      const reemplazadas: ChecadaRegistro[] = [];
+      const vistas = new Set([registro.id]);
+      let id = registro.corrigeA;
+      while (id && !vistas.has(id)) {
+        vistas.add(id);
+        const original = r.checadas.find((x) => x.id === id);
+        if (!original) break;
+        reemplazadas.unshift(original);
+        id = original.corrigeA;
       }
-      salida.push(registro);
+      salida.push(...reemplazadas, registro);
     }
     return salida;
   }
+
+  protected readonly cambioTrasConfirmar = cambioTrasConfirmar;
 
   protected tipoDe(c: ChecadaRegistro) {
     return TIPO_CHECADA[c.tipo];

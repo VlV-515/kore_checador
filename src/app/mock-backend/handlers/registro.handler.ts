@@ -25,7 +25,12 @@ function lunesValido(ctx: ContextoPeticion): string {
 
 /** Semana de la persona con sus reglas de confirmación (fuente única para GET y POST). */
 export function semanaDe(personaId: string, lunes: string, ahora = new Date()): SemanaRegistro {
-  const calculo = calcularSemana(vigentes(db.checadasDe(personaId)), lunes, ahora);
+  const calculo = calcularSemana(
+    vigentes(db.checadasDe(personaId)),
+    lunes,
+    ahora,
+    db.configuracion.alertaJornadaHoras,
+  );
   const confirmacion =
     db.confirmaciones.find((c) => c.personaId === personaId && c.semana === lunes) ?? null;
   const solicitudesPendientes = db.solicitudes.filter(

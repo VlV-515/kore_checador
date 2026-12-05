@@ -102,7 +102,11 @@ export async function generarSemilla(ahora: Date): Promise<EstadoDb> {
 
   const configuracion: Configuracion = { ...(configuracionJson as Configuracion) };
   const checadas = await generarChecadas(personas, ahora, crearPrng(SEMILLA + 1));
-  const { solicitudes, confirmaciones } = generarSolicitudesYConfirmaciones(checadas, ahora);
+  const { solicitudes, confirmaciones } = generarSolicitudesYConfirmaciones(
+    checadas,
+    ahora,
+    configuracion.alertaJornadaHoras,
+  );
   return {
     areas,
     personas,

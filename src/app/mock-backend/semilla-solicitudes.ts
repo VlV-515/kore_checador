@@ -94,6 +94,7 @@ const CONFIRMAN_ANTERIOR = ['p-004', 'p-006', 'p-009', 'p-011', 'p-013', 'p-017'
 export function generarSolicitudesYConfirmaciones(
   checadas: Checada[],
   ahora: Date,
+  alertaJornadaHoras: number,
 ): { solicitudes: Solicitud[]; confirmaciones: ConfirmacionSemana[] } {
   const lunesActual = lunesDe(ahora);
   const solicitudes = SOLICITUDES.map((s, i): Solicitud => {
@@ -124,7 +125,7 @@ export function generarSolicitudesYConfirmaciones(
   const confirmar = (personaId: string, semanasAtras: number) => {
     const semana = sumarDias(lunesActual, -7 * semanasAtras);
     const propias = vigentes(checadas.filter((c) => c.personaId === personaId));
-    const { minutosTotales } = calcularSemana(propias, semana, ahora);
+    const { minutosTotales } = calcularSemana(propias, semana, ahora, alertaJornadaHoras);
     confirmaciones.push({
       id: `conf-${personaId}-${semana}`,
       personaId,

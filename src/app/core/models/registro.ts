@@ -21,6 +21,11 @@ export interface DiaRegistro {
   incompleta: boolean;
   /** La jornada sigue abierta. */
   abierta: boolean;
+  /**
+   * Sigue abierta tras más horas que `alertaJornadaHoras`: se asume olvidada y no suma horas hasta que se registre la
+   * salida o se apruebe una corrección.
+   */
+  abiertaVencida: boolean;
 }
 
 export type MotivoNoConfirmable = 'SEMANA_EN_CURSO' | 'SOLICITUDES_PENDIENTES' | 'YA_CONFIRMADA';

@@ -18,13 +18,21 @@ export interface CalculoSemana {
   cerrada: boolean;
 }
 
-/** Horas por día de la semana que empieza en `lunes` (las jornadas cuentan para el día de su ENTRADA). */
+/**
+ * Horas por día de la semana que empieza en `lunes` (las jornadas cuentan para el día de su ENTRADA). Una jornada
+ * abierta suma hasta `ahora` mientras no pase de `alertaJornadaHoras`; después se considera olvidada y no suma.
+ */
 export function calcularSemana(
   checadasVigentes: readonly Checada[],
   lunes: string,
   ahora: Date,
+  alertaJornadaHoras: number,
 ): CalculoSemana {
-  const jornadas = agruparJornadas(checadasVigentes, ahora);
+  const limite = alertaJornadaHoras * 3_600_000;
+  const jornadas = agruparJornadas(checadasVigentes, ahora).map((j) => {
+    const vencida = j.abierta && ahora.getTime() - new Date(j.checadas[0].ts).getTime() > limite;
+    return vencida ? { ...j, minutosTrabajados: 0, vencida } : { ...j, vencida: false };
+  });
   const dias: DiaRegistro[] = Array.from({ length: 7 }, (_, i) => {
     const fecha = sumarDias(lunes, i);
     const delDia = jornadas.filter((j) => j.dia === fecha);
@@ -35,6 +43,7 @@ export function calcularSemana(
       minutosComida: delDia.reduce((s, j) => s + j.minutosComida, 0),
       incompleta: delDia.some((j) => j.incompleta),
       abierta: delDia.some((j) => j.abierta),
+      abiertaVencida: delDia.some((j) => j.vencida),
     };
   });
   return {

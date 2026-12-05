@@ -169,7 +169,7 @@ export class MiRegistro {
     if (!dia.checadas.length) return 'Sin checadas';
     const entrada = dia.checadas.find((c) => c.tipo === 'ENTRADA');
     const salida = [...dia.checadas].reverse().find((c) => c.tipo === 'SALIDA');
-    return `${entrada ? horaMx(entrada.ts) : '—'} – ${salida ? horaMx(salida.ts) : dia.abierta ? 'en curso' : '—'}`;
+    return `${entrada ? horaMx(entrada.ts) : '—'} – ${salida ? horaMx(salida.ts) : dia.abierta && !dia.abiertaVencida ? 'en curso' : 'sin salida'}`;
   }
 
   protected esFuturo(dia: DiaRegistro): boolean {

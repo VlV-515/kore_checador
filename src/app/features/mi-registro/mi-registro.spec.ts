@@ -17,6 +17,7 @@ function semana(parcial: Partial<SemanaRegistro> = {}): SemanaRegistro {
     minutosComida: 0,
     incompleta: i === 2,
     abierta: false,
+    abiertaVencida: false,
   }));
   return {
     semana: anterior,
@@ -57,15 +58,13 @@ describe('MiRegistro', () => {
   it('explica por qué no se puede confirmar con solicitudes pendientes', async () => {
     const { fixture, http } = crear();
     fixture.detectChanges();
-    http
-      .expectOne(url)
-      .flush(
-        semana({
-          puedeConfirmar: false,
-          motivoNoConfirmable: 'SOLICITUDES_PENDIENTES',
-          solicitudesPendientes: 1,
-        }),
-      );
+    http.expectOne(url).flush(
+      semana({
+        puedeConfirmar: false,
+        motivoNoConfirmable: 'SOLICITUDES_PENDIENTES',
+        solicitudesPendientes: 1,
+      }),
+    );
     await fixture.whenStable();
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('Tienes solicitudes pendientes');

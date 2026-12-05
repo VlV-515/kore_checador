@@ -73,7 +73,7 @@
     <!-- Días -->
     <k-card
       titulo="Días"
-      descripcion="Las jornadas que cruzan medianoche cuentan para el día de su entrada"
+      descripcion="Las jornadas que cruzan medianoche cuentan para el día de su entrada. Un día sin salida no suma horas hasta corregirlo."
       icon="list"
       padding="none"
     >
@@ -101,7 +101,9 @@
               <div class="min-w-0 flex-1">
                 <p class="font-mono text-sm text-fg tabular-nums">{{ resumenDia(dia) }}</p>
                 <div class="mt-1 flex flex-wrap gap-1.5">
-                  @if (dia.abierta) {
+                  @if (dia.abiertaVencida) {
+                    <k-badge label="Abierta sin salida" tono="warning" icon="alert-triangle" />
+                  } @else if (dia.abierta) {
                     <k-badge label="Jornada abierta" tono="info" [punto]="true" />
                   }
                   @if (dia.incompleta) {

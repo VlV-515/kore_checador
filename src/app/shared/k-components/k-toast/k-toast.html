@@ -1,0 +1,14 @@
+<div class="flex w-full flex-col items-center gap-2 sm:items-end" role="status" aria-live="polite">
+  @for (toast of tranquilos(); track toast.id) {
+    <k-toast-item [toast]="toast" />
+  }
+</div>
+<div
+  class="flex w-full flex-col items-center gap-2 sm:items-end"
+  role="alert"
+  aria-live="assertive"
+>
+  @for (toast of urgentes(); track toast.id) {
+    <k-toast-item [toast]="toast" />
+  }
+</div>

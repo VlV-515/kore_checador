@@ -59,3 +59,8 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 ## ADR-010 · `data-theme` anidable (Entrega 0)
 - **Decisión:** los tokens se declaran en `[data-theme='…']` (no solo `:root`) para que la galería muestre
   noche y día lado a lado. El atributo vive en `<html>` para toda la app.
+
+## ADR-011 · Toasts por encima de los overlays (Entrega 0)
+- **Decisión:** `k-toast` vive en la raíz con `z-index` mayor al del overlay del CDK para que un aviso se vea
+  incluso con un modal abierto. El botón "Cerrar" del toast queda fuera de la trampa de foco; el toast se cierra
+  solo (con pausa al enfocarlo) y no bloquea el modal.

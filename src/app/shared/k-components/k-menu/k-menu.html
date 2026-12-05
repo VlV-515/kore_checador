@@ -1,4 +1,5 @@
 <button
+  #disparador
   type="button"
   ngMenuTrigger
   [menu]="menu"
@@ -7,12 +8,15 @@
 >
   <ng-content><k-icon name="more-vertical" [size]="20" /></ng-content>
 </button>
-<!-- El encabezado queda fuera de role="menu": ese rol solo admite menuitem como hijos. -->
+<!--
+  El encabezado queda fuera de role="menu": ese rol solo admite menuitem como hijos.
+  El panel es un popover manual (capa superior): no lo recorta un contenedor con scroll, como k-table.
+-->
 <div
-  class="absolute top-full z-50 mt-2 min-w-48 rounded-k border border-line-strong bg-surface p-1 shadow-lg"
+  #panel
+  popover="manual"
+  class="fixed inset-auto m-0 min-w-48 overflow-visible rounded-k border border-line-strong bg-surface p-1 text-fg shadow-lg"
   [class.hidden]="!menu.visible()"
-  [class.right-0]="alinear() === 'fin'"
-  [class.left-0]="alinear() === 'inicio'"
 >
   <ng-content select="[kMenuEncabezado]" />
   <div ngMenu #menu="ngMenu" [attr.aria-label]="label()" (itemSelected)="seleccion.emit($event)">

@@ -13,7 +13,10 @@
 } @else {
   <ol class="relative flex flex-col" [attr.aria-label]="etiqueta()">
     @for (item of items(); track item.id; let ultimo = $last) {
-      <li class="relative flex gap-3 pb-4 last:pb-0">
+      <li
+        class="relative flex gap-3 pb-4 last:pb-0"
+        [attr.aria-current]="item.activo ? 'step' : null"
+      >
         @if (!ultimo) {
           <span
             class="absolute top-8 bottom-0 left-4 w-px -translate-x-1/2 bg-line"
@@ -62,9 +65,17 @@
 
 <ng-template #contenido let-item>
   <span class="min-w-0">
-    <span class="block text-sm font-medium text-fg">{{ item.titulo }}</span>
+    <span class="block text-sm font-medium text-fg">
+      @if (seleccionable()) {
+        <span class="sr-only">Ver detalle: </span>
+      }
+      {{ item.titulo }}
+      @if (item.activo) {
+        <span class="sr-only"> (en curso)</span>
+      }
+    </span>
     @if (item.descripcion) {
-      <span class="block truncate text-xs text-muted">{{ item.descripcion }}</span>
+      <span class="block text-xs break-words text-muted">{{ item.descripcion }}</span>
     }
   </span>
   <span class="shrink-0 font-mono text-sm text-fg tabular-nums">{{ item.fecha }}</span>

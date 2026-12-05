@@ -1,0 +1,195 @@
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-semibold text-fg">Mi registro</h1>
+    <nav class="flex items-center gap-1" aria-label="Cambiar de semana">
+      <k-button
+        label="Semana anterior"
+        color="transparent"
+        icon="chevron-left"
+        [soloIcono]="true"
+        (onClick)="irA(-1)"
+      />
+      <p class="min-w-44 text-center text-sm font-medium text-fg" aria-live="polite">
+        {{ rango() }}
+      </p>
+      <k-button
+        label="Semana siguiente"
+        color="transparent"
+        icon="chevron-right"
+        [soloIcono]="true"
+        [disabled]="esActual()"
+        (onClick)="irA(1)"
+      />
+    </nav>
+  </div>
+
+  @if (error()) {
+    <k-card>
+      <div class="flex flex-col items-center gap-3 py-6 text-center" role="alert">
+        <p class="text-sm text-danger">No pudimos cargar la semana.</p>
+        <k-button label="Intentar de nuevo" color="secondary" icon="refresh" (onClick)="cargar()" />
+      </div>
+    </k-card>
+  } @else {
+    <!-- Resumen -->
+    <div class="grid gap-3 sm:grid-cols-3">
+      <k-stat
+        class="sm:col-span-2"
+        label="Total de la semana"
+        [valor]="formatoHHMM(total())"
+        [detalle]="'Límite semanal: ' + limite() / 60 + ' h'"
+        icon="calendar"
+        [tono]="sobreLimite() ? 'warning' : 'info'"
+        [loading]="cargando() && !datos()"
+      />
+      <k-card [loading]="cargando() && !!datos()">
+        <div class="flex h-full flex-col justify-center gap-2">
+          <p class="text-xs font-medium tracking-wide text-muted uppercase">
+            Avance contra el límite
+          </p>
+          <k-progress
+            [valor]="total()"
+            [max]="limite()"
+            etiqueta="Horas de la semana contra el límite"
+            [textoValor]="textoTotal()"
+            [tono]="sobreLimite() ? 'warning' : 'info'"
+          />
+          <p
+            class="text-xs"
+            [class.text-warning]="sobreLimite()"
+            [class.text-muted]="!sobreLimite()"
+          >
+            @if (sobreLimite()) {
+              <k-icon name="alert-triangle" [size]="12" class="inline align-[-1px]" />
+              Sobre el límite por {{ formatoHHMM(total() - limite()) }}
+            } @else {
+              {{ textoTotal() }}
+            }
+          </p>
+        </div>
+      </k-card>
+    </div>
+
+    <!-- Días -->
+    <k-card
+      titulo="Días"
+      descripcion="Las jornadas que cruzan medianoche cuentan para el día de su entrada"
+      icon="list"
+      padding="none"
+    >
+      @if (cargando() && !datos()) {
+        <ul class="divide-y divide-line" aria-hidden="true">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <li class="flex items-center gap-3 px-4 py-3">
+              <span class="h-4 flex-1 animate-pulse rounded bg-surface-2"></span>
+            </li>
+          }
+        </ul>
+        <span class="sr-only" role="status">Cargando semana</span>
+      } @else if (datos(); as s) {
+        <ul class="divide-y divide-line">
+          @for (dia of s.dias; track dia.fecha) {
+            <li
+              class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+              [class.opacity-60]="esFuturo(dia)"
+            >
+              <div class="w-24 shrink-0">
+                <p class="text-sm font-medium text-fg first-letter:uppercase">
+                  {{ diaCorto(dia.fecha) }}
+                </p>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="font-mono text-sm text-fg tabular-nums">{{ resumenDia(dia) }}</p>
+                <div class="mt-1 flex flex-wrap gap-1.5">
+                  @if (dia.abierta) {
+                    <k-badge label="Jornada abierta" tono="info" [punto]="true" />
+                  }
+                  @if (dia.incompleta) {
+                    <k-badge label="Sin salida" tono="warning" icon="alert-triangle" />
+                  }
+                  @if (dia.minutosComida) {
+                    <k-badge [label]="'Comida ' + formatoHHMM(dia.minutosComida)" tono="special" />
+                  }
+                </div>
+              </div>
+              <p class="w-16 text-right font-mono text-sm font-semibold text-fg tabular-nums">
+                {{ dia.minutosTrabajados ? formatoHHMM(dia.minutosTrabajados) : '—' }}
+              </p>
+              @if (!esFuturo(dia)) {
+                <k-button
+                  [label]="'Solicitar corrección del ' + diaCorto(dia.fecha)"
+                  color="transparent"
+                  icon="edit"
+                  size="sm"
+                  [soloIcono]="true"
+                  (onClick)="solicitarDia(dia)"
+                />
+              } @else {
+                <span class="w-8" aria-hidden="true"></span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </k-card>
+
+    <!-- Confirmación -->
+    @if (datos(); as s) {
+      <k-card titulo="Confirmación de la semana" icon="shield-check">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-col gap-1.5">
+            @if (estadoSemana(); as e) {
+              <k-badge [label]="e.label" [tono]="e.tono" [icon]="e.icon" />
+            }
+            @if (!s.confirmacion) {
+              <p class="text-sm text-muted">{{ ayudaConfirmar() }}</p>
+            }
+            @if (s.solicitudesPendientes) {
+              <p class="text-sm text-fg">
+                {{ s.solicitudesPendientes }}
+                {{
+                  s.solicitudesPendientes === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'
+                }}
+                en esta semana.
+              </p>
+            }
+          </div>
+          @if (!s.confirmacion) {
+            <k-button
+              label="Confirmar semana"
+              icon="check-circle"
+              (onClick)="modalConfirmar.set(true)"
+            />
+          }
+        </div>
+      </k-card>
+    }
+  }
+</div>
+
+<k-modal [(abierto)]="modalConfirmar" titulo="Confirmar semana" [descripcion]="rango()">
+  <p class="text-sm text-fg">
+    Confirmo que el registro de esta semana ({{ textoTotal() }}) refleja mi jornada. Se guardará la
+    fecha y hora de la confirmación.
+  </p>
+  <k-button
+    kModalAcciones
+    label="Cancelar"
+    color="secondary"
+    (onClick)="modalConfirmar.set(false)"
+  />
+  <k-button
+    kModalAcciones
+    label="Confirmar"
+    icon="check"
+    [loading]="confirmando()"
+    (onClick)="confirmar()"
+  />
+</k-modal>
+
+<app-nueva-solicitud
+  [(abierto)]="modalSolicitud"
+  [fecha]="diaSolicitud()"
+  [checada]="checadaSolicitud()"
+  (creada)="cargar()"
+/>

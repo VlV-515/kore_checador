@@ -9,8 +9,8 @@ import {
 import { apiErrorDe } from '../../core/http/error.interceptor';
 import { Checada, JornadaHoy, TipoChecada } from '../../core/models';
 import { ChecadasService } from '../../core/services/checadas.service';
-import { fechaHoraMx, fechaLargaMx, fechaMx, horaMx } from '../../core/utils/fechas-mx';
-import { agruparJornadas, formatoHHMM, formatoHoras } from '../../core/utils/horas';
+import { diaClaveMx, fechaHoraMx, fechaLargaMx, fechaMx, horaMx } from '../../core/utils/fechas-mx';
+import { agruparJornadas, formatoHHMM } from '../../core/utils/horas';
 import {
   KBadge,
   KButton,
@@ -73,11 +73,17 @@ export class Checar {
     };
   });
 
-  protected readonly trabajado = computed(() => formatoHHMM(this.resumen()?.trabajados ?? 0));
-  protected readonly comida = computed(() => {
-    const m = this.resumen()?.comida ?? 0;
-    return m ? formatoHoras(m) : 'Sin comida';
+  protected readonly etiquetaTrabajado = computed(() => {
+    const abierta = this.resumen()?.abierta;
+    return abierta && abierta.dia !== diaClaveMx(this.ahoraMs())
+      ? 'Jornada abierta'
+      : 'Trabajado hoy';
   });
+  protected readonly trabajado = computed(() => formatoHHMM(this.resumen()?.trabajados ?? 0));
+  protected readonly comida = computed(() => formatoHHMM(this.resumen()?.comida ?? 0));
+  protected readonly detalleComida = computed(() =>
+    this.resumen()?.comida ? 'No cuenta como trabajo' : 'Sin comida',
+  );
   protected readonly entrada = computed(() => {
     const abierta = this.resumen()?.abierta;
     const primera = abierta?.checadas[0] ?? this.jornada()?.checadas[0];
@@ -97,10 +103,13 @@ export class Checar {
   protected readonly items = computed<KTimelineItem[]>(() => {
     const lista = this.jornada()?.checadas ?? [];
     const abierta = this.jornada()?.estado !== 'fuera';
+    const hoy = diaClaveMx(this.jornada()?.ahora ?? Date.now());
     return lista.map((c, i) => ({
       id: c.id,
       titulo: TIPO_CHECADA[c.tipo].label,
-      fecha: horaMx(c.ts),
+      // Una jornada abierta de otro día muestra también la fecha.
+      fecha:
+        diaClaveMx(c.ts) === hoy ? horaMx(c.ts) : `${fechaMx(c.ts).slice(0, 6)} ${horaMx(c.ts)}`,
       descripcion: `${ORIGEN_CHECADA[c.origen]} · ${c.ip}`,
       icon: TIPO_CHECADA[c.tipo].icon,
       tono: TIPO_CHECADA[c.tipo].tono,

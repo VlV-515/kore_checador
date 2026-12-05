@@ -39,7 +39,7 @@
           [punto]="true"
           [pulso]="j.estado !== 'fuera'"
         />
-        <div class="grid w-full max-w-md gap-3" [class.sm:grid-cols-2]="j.permitidas.length > 1">
+        <div class="grid w-full max-w-lg gap-3" [class.sm:grid-cols-2]="j.permitidas.length > 1">
           @for (tipo of j.permitidas; track tipo) {
             <k-button
               [label]="tipos[tipo].accion"
@@ -71,7 +71,7 @@
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
     <k-stat
       class="col-span-2 sm:col-span-1"
-      label="Trabajado hoy"
+      [label]="etiquetaTrabajado()"
       [valor]="trabajado()"
       detalle="Sin contar la comida"
       icon="clock"
@@ -81,6 +81,7 @@
     <k-stat
       label="Comida"
       [valor]="comida()"
+      [detalle]="detalleComida()"
       icon="coffee"
       tono="special"
       [loading]="cargando() && !jornada()"
@@ -88,6 +89,7 @@
     <k-stat
       label="Entrada"
       [valor]="entrada()"
+      [detalle]="entrada() === '—' ? 'Aún sin registrar' : 'Primera de la jornada'"
       icon="log-in"
       tono="success"
       [loading]="cargando() && !jornada()"

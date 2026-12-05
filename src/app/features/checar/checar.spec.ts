@@ -49,15 +49,13 @@ describe('Checar', () => {
 
   it('en jornada ofrece comida y salida, y cuenta las horas desde la entrada', async () => {
     const { fixture, http } = crear();
-    http
-      .expectOne('/api/v1/checadas/hoy')
-      .flush(
-        jornada({
-          estado: 'en_jornada',
-          permitidas: ['INICIO_COMIDA', 'SALIDA'],
-          checadas: [entrada],
-        }),
-      );
+    http.expectOne('/api/v1/checadas/hoy').flush(
+      jornada({
+        estado: 'en_jornada',
+        permitidas: ['INICIO_COMIDA', 'SALIDA'],
+        checadas: [entrada],
+      }),
+    );
     await fixture.whenStable();
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('Iniciar comida');
@@ -75,15 +73,13 @@ describe('Checar', () => {
     const req = http.expectOne('/api/v1/checadas');
     expect(req.request.body).toEqual({ tipo: 'ENTRADA' });
     req.flush(entrada);
-    http
-      .expectOne('/api/v1/checadas/hoy')
-      .flush(
-        jornada({
-          estado: 'en_jornada',
-          permitidas: ['INICIO_COMIDA', 'SALIDA'],
-          checadas: [entrada],
-        }),
-      );
+    http.expectOne('/api/v1/checadas/hoy').flush(
+      jornada({
+        estado: 'en_jornada',
+        permitidas: ['INICIO_COMIDA', 'SALIDA'],
+        checadas: [entrada],
+      }),
+    );
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('En jornada');
   });

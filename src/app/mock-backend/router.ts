@@ -1,0 +1,43 @@
+import { Handler } from './contexto';
+import { rutasSalud } from './handlers/salud.handler';
+
+export interface Ruta {
+  metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Patrón relativo a `/api/v1`, con parámetros `:id`. */
+  patron: string;
+  handler: Handler;
+}
+
+/** Tabla de rutas del backend simulado (un bloque por handler/recurso). */
+export const RUTAS: Ruta[] = [...rutasSalud];
+
+export interface Coincidencia {
+  ruta: Ruta;
+  params: Record<string, string>;
+}
+
+/** Busca la ruta que atiende `metodo` + `camino` (sin el prefijo `/api/v1`). */
+export function resolverRuta(
+  metodo: string,
+  camino: string,
+  rutas: Ruta[] = RUTAS,
+): Coincidencia | 'metodo-no-permitido' | null {
+  const partes = camino.split('/').filter(Boolean);
+  let caminoExiste = false;
+  for (const ruta of rutas) {
+    const patron = ruta.patron.split('/').filter(Boolean);
+    if (patron.length !== partes.length) continue;
+    const params: Record<string, string> = {};
+    const coincide = patron.every((segmento, i) => {
+      if (segmento.startsWith(':')) {
+        params[segmento.slice(1)] = decodeURIComponent(partes[i]);
+        return true;
+      }
+      return segmento === partes[i];
+    });
+    if (!coincide) continue;
+    caminoExiste = true;
+    if (ruta.metodo === metodo) return { ruta, params };
+  }
+  return caminoExiste ? 'metodo-no-permitido' : null;
+}

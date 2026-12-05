@@ -36,6 +36,24 @@ module.exports = defineConfig([
     },
   },
   {
+    // §5: nada fuera de mock-backend/ importa el backend simulado (excepto su registro en app.config).
+    files: ['src/app/**/*.ts'],
+    ignores: ['src/app/mock-backend/**', 'src/app/app.config.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/mock-backend', '**/mock-backend/**'],
+              message: 'Solo app.config.ts puede importar mock-backend (se elimina en la Fase 2).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},

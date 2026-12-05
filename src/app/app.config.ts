@@ -4,7 +4,10 @@ import localeEsMx from '@angular/common/locales/es-MX';
 import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
+import { environment } from '../environments/environment';
 import { routes } from './app.routes';
+// Única importación permitida de mock-backend fuera de su carpeta: se borra en la Fase 2.
+import { mockBackendInterceptor } from './mock-backend/mock-backend.interceptor';
 
 registerLocaleData(localeEsMx);
 
@@ -16,7 +19,10 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([...(environment.useMock ? [mockBackendInterceptor] : [])]),
+    ),
     { provide: LOCALE_ID, useValue: 'es-MX' },
   ],
 };

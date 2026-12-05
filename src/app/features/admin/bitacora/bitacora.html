@@ -1,0 +1,181 @@
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold text-fg">Bitácora</h1>
+      <p class="text-sm text-muted">
+        Quién hizo qué y cuándo (hora de México). Las entradas no se editan ni se borran.
+      </p>
+    </div>
+    <k-button
+      label="Verificar integridad"
+      icon="shield-check"
+      color="secondary"
+      [loading]="verificando()"
+      (onClick)="verificar()"
+    />
+  </div>
+
+  @if (verificacion(); as v) {
+    <section
+      #resultado
+      tabindex="-1"
+      aria-labelledby="titulo-verificacion"
+      class="rounded-k border p-4 focus:outline-none focus-visible:outline-2 focus-visible:outline-ring"
+      [class]="v.ok ? 'border-success/40 bg-success/10' : 'border-danger/40 bg-danger/10'"
+    >
+      <div class="flex items-start gap-3">
+        <k-icon
+          [name]="v.ok ? 'check-circle' : 'x-circle'"
+          [size]="22"
+          class="mt-0.5 shrink-0"
+          [class]="v.ok ? 'text-success' : 'text-danger'"
+        />
+        <div class="flex min-w-0 flex-col gap-1">
+          <h2 id="titulo-verificacion" class="font-semibold text-fg">
+            {{
+              v.ok
+                ? 'Cadena íntegra'
+                : v.rotas.length === 1
+                  ? 'Una cadena rota'
+                  : v.rotas.length + ' cadenas rotas'
+            }}
+          </h2>
+          <p class="text-sm text-muted">
+            Se recalcularon {{ v.checadas }} checadas de {{ v.personas }} personas ·
+            {{ fechaHoraMx(v.verificadaEn) }}.
+            @if (v.ok) {
+              Ninguna checada se modificó fuera del sistema.
+            } @else {
+              La primera checada rota de cada persona indica desde dónde la cadena no coincide.
+            }
+          </p>
+          @if (!v.ok) {
+            <ul class="mt-2 flex flex-col gap-2">
+              @for (r of v.rotas; track r.personaId) {
+                <li
+                  class="flex flex-wrap items-center justify-between gap-2 rounded-k border border-line bg-surface px-3 py-2 text-sm"
+                >
+                  <div class="min-w-0">
+                    <p class="font-medium text-fg">{{ r.nombre }}</p>
+                    <p class="text-muted">
+                      Checada {{ r.posicion }} de su cadena ({{ fechaHoraMx(r.ts) }}):
+                      {{
+                        r.motivo === 'hash'
+                          ? 'sus datos no corresponden a su hash'
+                          : 'no apunta a la checada anterior'
+                      }}
+                    </p>
+                    <p class="font-mono text-xs break-all text-muted">{{ r.checadaId }}</p>
+                  </div>
+                  <a
+                    class="text-sm"
+                    routerLink="/admin/registros"
+                    [queryParams]="{ persona: r.personaId, desde: diaDe(r), hasta: diaDe(r) }"
+                    >Ver registros del día</a
+                  >
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <form
+    class="grid grid-cols-2 gap-3 lg:grid-cols-4"
+    [formGroup]="formulario"
+    role="search"
+    aria-label="Filtrar bitácora"
+    (submit)="$event.preventDefault(); aplicar()"
+  >
+    <k-select
+      class="col-span-2 lg:col-span-1"
+      label="Persona"
+      [options]="opcionesPersona()"
+      formControlName="actorId"
+      [hideError]="true"
+    />
+    <k-select
+      class="col-span-2 lg:col-span-1"
+      label="Entidad"
+      [options]="opcionesEntidad"
+      formControlName="entidad"
+      [hideError]="true"
+    />
+    <k-input label="Desde" type="date" formControlName="desde" [hideError]="true" />
+    <k-input label="Hasta" type="date" formControlName="hasta" [hideError]="true" />
+  </form>
+  @if (hayFiltros()) {
+    <div>
+      <k-button label="Quitar filtros" color="gray" size="sm" icon="x" (onClick)="limpiar()" />
+    </div>
+  }
+
+  @if (errorPeriodo(); as e) {
+    <p class="flex items-center gap-2 text-sm text-danger" role="alert">
+      <k-icon name="alert-circle" [size]="16" /> {{ e }}
+    </p>
+  } @else if (error() && !lista()) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-k border border-line bg-surface py-8 text-center"
+      role="alert"
+    >
+      <p class="text-sm text-danger">No pudimos cargar la bitácora.</p>
+      <k-button
+        label="Intentar de nuevo"
+        color="secondary"
+        icon="refresh"
+        (onClick)="reintentar()"
+      />
+    </div>
+  } @else {
+    @if (error()) {
+      <p class="text-sm text-warning" role="status">
+        No pudimos actualizar la bitácora; se muestran los últimos datos.
+      </p>
+    }
+    <k-table
+      etiqueta="Bitácora"
+      [columnas]="columnas"
+      [filas]="lista()?.items ?? []"
+      [loading]="cargando()"
+      vacio="Ninguna entrada coincide con los filtros."
+    >
+      <ng-template kCelda="fecha" let-fila>
+        <span class="whitespace-nowrap text-fg tabular-nums">{{ fechaHoraMx(fila.ts) }}</span>
+      </ng-template>
+      <ng-template kCelda="actor" let-fila>
+        <span class="block max-w-40 truncate text-fg sm:max-w-56">{{
+          fila.actorNombre ?? 'Sistema'
+        }}</span>
+      </ng-template>
+      <ng-template kCelda="accion" let-fila>
+        <div class="flex flex-col items-start gap-1">
+          <k-badge [label]="accionDe(fila).label" [tono]="accionDe(fila).tono" />
+          <span class="text-xs text-muted">{{ entidadDe(fila) }}</span>
+        </div>
+      </ng-template>
+      <ng-template kCelda="detalle" let-fila>
+        <ul class="flex max-w-md flex-col gap-0.5 text-xs text-muted">
+          @for (linea of detalle(fila); track $index) {
+            <li class="line-clamp-2">{{ linea }}</li>
+          } @empty {
+            <li>—</li>
+          }
+        </ul>
+      </ng-template>
+    </k-table>
+
+    @if (lista(); as l) {
+      <k-pagination
+        etiqueta="Páginas de la bitácora"
+        [pagina]="pagina()"
+        [tamanoPagina]="tamanoPagina"
+        [total]="l.total"
+        [disabled]="cargando()"
+        (paginaChange)="pagina.set($event)"
+      />
+    }
+  }
+</div>

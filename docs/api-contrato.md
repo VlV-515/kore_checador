@@ -426,9 +426,64 @@ Se genera en el navegador a partir de `GET /registros`; no hay endpoint de expor
 - **PDF** (`registros-<desde>_<hasta>.pdf`): carta horizontal, una sección por persona con su tabla de días y checadas,
   generado sin dependencias (ADR-030).
 
+## Bitácora y configuración (Entrega 7)
+
+Solo para `admin` (403 `SIN_PERMISO` para empleados).
+
+### `GET /api/v1/bitacora`
+
+- **Query:** `actorId`, `entidad` (`sesion` | `persona` | `invitacion` | `checada` | `solicitud` | `confirmacionSemana` |
+  `area` | `configuracion`), `entidadId`, `accion`, `desde` y `hasta` (`YYYY-MM-DD` en hora de México, ambos
+  incluidos, opcionales), `pagina`, `tamanoPagina` (por defecto 20, máximo 100).
+- **Response 200:** `Lista<BitacoraEntrada>` de la más reciente a la más antigua. `BitacoraEntrada` = `Bitacora` +
+  `actorNombre` (`null` si la acción no tiene actor).
+- **Reglas:** la bitácora es de solo agregar: no hay endpoints para editar ni borrar entradas. Acciones registradas:
+  `login`, `login.fallido`, `logout`, `recuperacion.solicitada`, `contrasena.restablecida`, `invitacion.creada`,
+  `invitacion.reenviada`, `invitacion.cancelada`, `invitacion.aceptada`, `persona.activada`, `persona.actualizada`,
+  `persona.reinvitada`, `persona.baja`, `checada.registrada`, `checada.corregida`, `solicitud.creada`,
+  `solicitud.aprobada`, `solicitud.rechazada`, `semana.confirmada`, `area.creada`, `area.actualizada`,
+  `configuracion.actualizada` e `integridad.verificada`.
+- **Errores:** 422 `VALIDACION` con `detalles` (`actorId` inexistente, `entidad` desconocida, fechas inválidas o
+  `hasta` anterior a `desde`).
+
+### `POST /api/v1/bitacora/verificacion`
+
+- **Body:** vacío.
+- **Response 200:** `VerificacionIntegridad` `{ verificadaEn, ok, personas, checadas, rotas: ChecadaRota[] }`.
+  `ChecadaRota` = `{ personaId, nombre, checadaId, ts, posicion, motivo }`, una por persona con la cadena rota: su
+  **primera** checada rota. `motivo`: `enlace` (su `hashPrev` no es el `hash` de la anterior) o `hash` (sus datos ya no
+  producen su `hash`).
+- **Reglas:** recalcula `SHA-256(JSON canónico)` de cada checada en orden de inserción, persona por persona. Bitácora:
+  `integridad.verificada` con `{ ok, personas, checadas, rotas: [checadaId…] }`.
+
+### `GET /api/v1/configuracion`
+
+- **Response 200:** `Configuracion` `{ limiteSemanalHoras, alertaJornadaHoras, alertaSemanaSinConfirmar, retencionAnios }`.
+
+### `PUT /api/v1/configuracion`
+
+- **Body:** `Configuracion` completa.
+- **Response 200:** `Configuracion` guardada.
+- **Reglas:**
+  - Enteros: `limiteSemanalHoras` 1 a 48, `alertaJornadaHoras` 1 a 24, `retencionAnios` 2 a 10;
+    `alertaSemanaSinConfirmar` booleano (`RANGOS_CONFIGURACION`).
+  - El tablero, Mi registro, registros y solicitudes leen la configuración en cada petición: las alertas y los
+    cálculos usan los valores nuevos de inmediato.
+  - Bitácora: `configuracion.actualizada` con solo los campos que cambiaron en `antes` y `despues`; sin cambios no se
+    registra nada.
+- **Errores:** 422 `VALIDACION` con `detalles` por campo.
+
 ## Solo demo (no implementar en la Fase 2)
 
 ### `GET /api/v1/demo/correos`
 
 - Bandeja de correo simulada: `Lista<CorreoSimulado>` (`id`, `tipo`, `para`, `asunto`, `cuerpo`, `enlace`,
   `enviadoEn`), más reciente primero, en una sola página. En la Fase 2 los correos se envían de verdad y este endpoint desaparece.
+
+### `POST /api/v1/demo/checadas/alterar`
+
+- Requiere sesión. **Body** opcional `{ checadaId }`; sin él, una checada a media cadena de la empleada demo.
+- Suma 7 minutos al `ts` de la checada **sin** recalcular su hash ni registrar nada en la bitácora: simula que alguien
+  editó la base directamente, para que `POST /bitacora/verificacion` lo detecte.
+- **Response 200:** `AlteracionDemo` `{ checadaId, personaId, nombre, tsAntes, tsDespues }`. 404 si `checadaId` no
+  existe.

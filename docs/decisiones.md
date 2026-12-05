@@ -248,3 +248,30 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
   la foto de sus horas (`minutosConfirmados`) y `GET /registros` devuelve también `minutosActuales`. Registros, el CSV y
   el PDF marcan la semana como "corregida después de confirmar". La persona puede volver a confirmarla cuando exista esa
   función (fuera de la Fase 1).
+
+## ADR-036 · Bitácora sembrada y con el nombre del actor (Entrega 7)
+
+- **Decisión:** la semilla genera la bitácora que habrían escrito los handlers (invitaciones, activaciones, bajas,
+  checadas, solicitudes y confirmaciones, con sus fechas) para que el filtro por persona tenga datos desde el inicio.
+  `GET /bitacora` devuelve `actorNombre` resuelto en el servidor (en Go, un join) para no depender del catálogo de
+  personas paginado en el cliente.
+
+## ADR-037 · Verificación de integridad bajo demanda (Entrega 7)
+
+- **Decisión:** "Verificar integridad" recalcula todas las cadenas en una petición y reporta la primera checada rota
+  por persona (con su posición y si falló el enlace o el hash). La verificación queda en la bitácora. Con el volumen de
+  la Fase 1 es instantáneo; en la Fase 2 puede pasar a un job programado que guarde el último resultado.
+
+## ADR-038 · Rangos de la configuración y PUT completo (Entrega 7)
+
+- **Decisión:** `PUT /configuracion` recibe la configuración entera (es un documento pequeño, sin parches parciales).
+  Límite semanal de 1 a 48 h (criterio de la historia); alerta de jornada de 1 a 24 h; retención de 2 a 10 años (el
+  mínimo sigue el art. 804 LFT: el último año y uno más). Enteros en todos los casos. La bitácora guarda solo los
+  campos que cambiaron.
+
+## ADR-039 · Barra de demo desde la Entrega 7 (Entrega 7)
+
+- **Contexto:** la revisión de la Entrega 7 pide alterar una checada "con la barra de demo", que según el prompt es
+  de la Entrega 8.
+- **Decisión:** la barra nace en la Entrega 7 con "Correo demo" (antes era un botón suelto) y "Alterar checada"
+  (solo con sesión); la Entrega 8 le agrega cambiar de usuario, reset y Slack. Solo existe con `environment.demo`.

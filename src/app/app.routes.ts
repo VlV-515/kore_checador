@@ -94,8 +94,7 @@ export const routes: Routes = [
           {
             path: '',
             title: 'Tablero · Kore Checador',
-            loadComponent: enConstruccion,
-            data: { titulo: 'Tablero', entrega: 4 },
+            loadComponent: () => import('./features/admin/tablero/tablero').then((m) => m.Tablero),
           },
           {
             path: 'personas',

@@ -1,0 +1,311 @@
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold text-fg">Tablero</h1>
+      <p class="text-sm text-muted first-letter:uppercase" aria-live="polite">
+        @if (datos(); as d) {
+          {{ fecha() }} · actualizado a las {{ horaMx(d.ahora) }}
+        } @else {
+          Cargando…
+        }
+      </p>
+    </div>
+    <div class="flex w-full items-end gap-2 sm:w-auto">
+      <k-select
+        class="min-w-0 flex-1 sm:w-64"
+        label="Área"
+        [options]="opcionesArea()"
+        [formControl]="control"
+        [hideError]="true"
+        (selectionChange)="filtrar($event)"
+      />
+      <k-button
+        label="Actualizar"
+        color="secondary"
+        icon="refresh"
+        [soloIcono]="true"
+        [loading]="cargando() && !!datos()"
+        (onClick)="actualizar()"
+      />
+    </div>
+  </div>
+
+  @if (error() && datos()) {
+    <p class="flex items-center gap-2 text-sm text-warning" role="status">
+      <k-icon name="alert-triangle" [size]="16" />
+      No pudimos actualizar el tablero; se muestran los últimos datos.
+    </p>
+  }
+
+  @if (error() && !datos()) {
+    <k-card>
+      <div class="flex flex-col items-center gap-3 py-6 text-center" role="alert">
+        <p class="text-sm text-danger">No pudimos cargar el tablero.</p>
+        <k-button
+          label="Intentar de nuevo"
+          color="secondary"
+          icon="refresh"
+          (onClick)="actualizar()"
+        />
+      </div>
+    </k-card>
+  } @else {
+    <!-- Ahora -->
+    <section aria-labelledby="titulo-ahora" class="flex flex-col gap-3">
+      <h2 id="titulo-ahora" class="sr-only">Ahora</h2>
+      <div class="grid grid-cols-3 gap-3">
+        <k-stat
+          label="En jornada"
+          [valor]="datos()?.kpis?.enJornada ?? ''"
+          icon="briefcase"
+          tono="info"
+          [loading]="!datos()"
+        />
+        <k-stat
+          label="En comida"
+          [valor]="datos()?.kpis?.enComida ?? ''"
+          icon="coffee"
+          tono="special"
+          [loading]="!datos()"
+        />
+        <k-stat
+          label="Fuera"
+          [valor]="datos()?.kpis?.fuera ?? ''"
+          icon="log-out"
+          [loading]="!datos()"
+        />
+      </div>
+    </section>
+
+    <!-- KPIs del día y la semana -->
+    <section aria-labelledby="titulo-kpis" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <h2 id="titulo-kpis" class="sr-only">Indicadores del día y de la semana</h2>
+      @if (datos(); as d) {
+        <k-stat
+          label="Asistencia hoy"
+          [valor]="d.kpis.asistieronHoy + ' de ' + d.kpis.personas"
+          detalle="Personas con entrada hoy"
+          icon="users"
+          tono="success"
+        />
+        <k-stat
+          label="Horas hoy"
+          [valor]="formatoHHMM(d.kpis.minutosHoy)"
+          detalle="Jornadas que empezaron hoy"
+          icon="clock"
+          tono="info"
+        />
+        <k-stat
+          label="Horas de la semana"
+          [valor]="formatoHHMM(d.kpis.minutosSemana)"
+          [detalle]="
+            d.kpis.personas
+              ? 'Promedio ' + formatoHoras(d.kpis.minutosSemana / d.kpis.personas) + ' por persona'
+              : 'Sin personas'
+          "
+          icon="calendar"
+          tono="info"
+        />
+        <k-stat
+          label="Sobre el límite"
+          [valor]="d.kpis.sobreLimite"
+          [detalle]="'Más de ' + d.limiteMinutos / 60 + ' h esta semana'"
+          icon="alert-triangle"
+          [tono]="d.kpis.sobreLimite ? 'warning' : 'neutral'"
+        />
+      } @else {
+        @for (i of [1, 2, 3, 4]; track i) {
+          <k-stat label="Cargando" [loading]="true" />
+        }
+      }
+    </section>
+
+    <div class="grid gap-4 lg:grid-cols-5">
+      <!-- Alertas -->
+      <k-card
+        class="lg:col-span-2"
+        titulo="Alertas"
+        [descripcion]="
+          datos()
+            ? 'Jornadas de más de ' +
+              datos()!.alertaJornadaHoras +
+              ' h, límite semanal, solicitudes y confirmaciones'
+            : ''
+        "
+        icon="alert-circle"
+        padding="none"
+      >
+        @if (!datos()) {
+          <ul class="divide-y divide-line" aria-hidden="true">
+            @for (i of [1, 2, 3]; track i) {
+              <li class="px-4 py-3">
+                <span class="block h-10 animate-pulse rounded bg-surface-2"></span>
+              </li>
+            }
+          </ul>
+        } @else if (!datos()!.alertas.length) {
+          <div class="flex flex-col items-center gap-2 px-4 py-8 text-center">
+            <k-icon name="check-circle" [size]="28" class="text-success" />
+            <p class="text-sm text-muted">Sin alertas por ahora.</p>
+          </div>
+        } @else {
+          <ul class="max-h-[28rem] divide-y divide-line overflow-y-auto">
+            @for (a of datos()!.alertas; track a.id) {
+              <li>
+                <a
+                  class="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  [routerLink]="[]"
+                  [queryParams]="{ persona: a.personaId }"
+                  queryParamsHandling="merge"
+                >
+                  <k-badge
+                    class="mt-0.5 shrink-0"
+                    [label]="alertasPresentacion[a.tipo].label"
+                    [tono]="alertasPresentacion[a.tipo].tono"
+                    [icon]="alertasPresentacion[a.tipo].icon"
+                  />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-medium text-fg">{{ a.nombre }}</span>
+                    <span class="block text-xs text-muted">
+                      {{ a.mensaje }}
+                      @if (a.desde) {
+                        Desde {{ fechaHoraMx(a.desde) }}.
+                      }
+                    </span>
+                  </span>
+                  <k-icon name="chevron-right" [size]="16" class="mt-1 shrink-0 text-muted" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </k-card>
+
+      <!-- Personas -->
+      <k-card
+        class="lg:col-span-3"
+        titulo="Personas"
+        [descripcion]="datos() ? datos()!.kpis.personas + ' activas' : ''"
+        icon="users"
+        padding="none"
+      >
+        @if (!datos()) {
+          <ul class="divide-y divide-line" aria-hidden="true">
+            @for (i of [1, 2, 3, 4, 5]; track i) {
+              <li class="px-4 py-3">
+                <span class="block h-8 animate-pulse rounded bg-surface-2"></span>
+              </li>
+            }
+          </ul>
+          <span class="sr-only" role="status">Cargando tablero</span>
+        } @else if (!personasOrdenadas().length) {
+          <div class="flex flex-col items-center gap-2 px-4 py-8 text-center">
+            <k-icon name="users" [size]="28" class="text-muted" />
+            <p class="text-sm text-muted">No hay personas activas en esta área.</p>
+          </div>
+        } @else {
+          <ul class="divide-y divide-line">
+            @for (p of personasOrdenadas(); track p.id) {
+              <li>
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  [attr.aria-label]="'Ver detalle de ' + p.nombre"
+                  (click)="verPersona(p.id)"
+                >
+                  <k-avatar [nombre]="p.nombre" size="sm" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-medium text-fg">{{ p.nombre }}</span>
+                    <span class="block text-xs text-muted">
+                      {{ nombreArea()(p.areaId) }}
+                      @if (p.desde && p.estado !== 'fuera') {
+                        · desde {{ horaMx(p.desde) }}
+                      }
+                    </span>
+                  </span>
+                  <span
+                    class="hidden text-right font-mono text-xs text-muted tabular-nums sm:block"
+                  >
+                    Hoy {{ formatoHHMM(p.minutosHoy) }}<br />Semana
+                    {{ formatoHHMM(p.minutosSemana) }}
+                  </span>
+                  <k-badge
+                    class="shrink-0"
+                    [label]="estados[p.estado].label"
+                    [tono]="p.jornadaVencida ? 'danger' : estados[p.estado].tono"
+                    [punto]="true"
+                  />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </k-card>
+    </div>
+  }
+</div>
+
+<k-drawer
+  [(abierto)]="drawerAbierto"
+  [titulo]="seleccionada()?.nombre ?? 'Persona'"
+  [descripcion]="seleccionada() ? 'Área ' + nombreArea()(seleccionada()!.areaId) : ''"
+  (cerrado)="cerrarDetalle()"
+>
+  @if (seleccionada(); as p) {
+    <div class="flex flex-col gap-5 text-sm">
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-muted">Ahora</span>
+        <k-badge
+          [label]="estados[p.estado].label"
+          [tono]="p.jornadaVencida ? 'danger' : estados[p.estado].tono"
+          [punto]="true"
+        />
+      </div>
+      @if (p.desde) {
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-muted">Última checada</span>
+          <span class="font-mono text-fg">{{ fechaHoraMx(p.desde) }}</span>
+        </div>
+      }
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-muted">Horas hoy</span>
+        <span class="font-mono text-fg">{{ formatoHHMM(p.minutosHoy) }}</span>
+      </div>
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-muted">Semana en curso</span>
+          <span class="font-mono text-fg">{{ formatoHHMM(p.minutosSemana) }}</span>
+        </div>
+        <k-progress
+          [valor]="p.minutosSemana"
+          [max]="datos()!.limiteMinutos"
+          etiqueta="Horas de la semana contra el límite"
+          [textoValor]="formatoHoras(p.minutosSemana) + ' de ' + datos()!.limiteMinutos / 60 + ' h'"
+          [tono]="p.minutosSemana > datos()!.limiteMinutos ? 'warning' : 'info'"
+        />
+      </div>
+      <div>
+        <h3 class="mb-2 font-medium text-fg">Alertas</h3>
+        @if (alertasSeleccionada().length) {
+          <ul class="flex flex-col gap-2">
+            @for (a of alertasSeleccionada(); track a.id) {
+              <li class="flex items-start gap-2 rounded-k border border-line px-3 py-2">
+                <k-icon
+                  [name]="alertasPresentacion[a.tipo].icon"
+                  [size]="16"
+                  class="mt-0.5 shrink-0 text-muted"
+                />
+                <span class="text-fg">{{ a.mensaje }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-muted">Sin alertas.</p>
+        }
+      </div>
+    </div>
+  } @else if (persona() && datos()) {
+    <p class="text-sm text-muted">Esta persona no está en el área seleccionada.</p>
+  }
+  <k-button kDrawerAcciones label="Cerrar" color="secondary" (onClick)="drawerAbierto.set(false)" />
+</k-drawer>

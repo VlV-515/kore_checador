@@ -1,0 +1,252 @@
+[
+  {
+    "id": "p-001",
+    "nombre": "Mariana Robles Ibarra",
+    "correo": "admin@demo.kore.test",
+    "rol": "admin",
+    "areaId": "a-inf",
+    "estado": "activo",
+    "patron": "normal",
+    "hashContrasena": "40f3850fac24e3448c9bf2c69eaceb481d2d9a36b85b92771276cdef58b7645b"
+  },
+  {
+    "id": "p-002",
+    "nombre": "Héctor Salinas Ortega",
+    "correo": "hector.salinas@demo.kore.test",
+    "rol": "admin",
+    "areaId": "a-inf",
+    "estado": "activo",
+    "patron": "temprano",
+    "hashContrasena": "7562e83a4c877111d9a507d13438bea72ce0fb97d7f4108d5a01f1f62ab1d7d4"
+  },
+  {
+    "id": "p-003",
+    "nombre": "Ana Lucía Torres Vega",
+    "correo": "empleado@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-scm",
+    "estado": "activo",
+    "patron": "normal",
+    "hashContrasena": "003b8d2a4d97daf92aab7fb02815a9a20953fee32a8dd7bca373b194d9f1b0e0"
+  },
+  {
+    "id": "p-004",
+    "nombre": "Diego Ramírez Campos",
+    "correo": "diego.ramirez@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-scm",
+    "estado": "activo",
+    "patron": "temprano",
+    "hashContrasena": "219f16805288be3a2c0d86192bff308a850e171bf2b03072bbc813562489694a"
+  },
+  {
+    "id": "p-005",
+    "nombre": "Valeria Mendoza Ruiz",
+    "correo": "valeria.mendoza@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-scm",
+    "estado": "activo",
+    "patron": "tarde",
+    "hashContrasena": "6d08cebdb5a70222ebf78e725a3fea0851b3ebb2df2a15515718938a902a800c"
+  },
+  {
+    "id": "p-006",
+    "nombre": "Jorge Castañeda Lira",
+    "correo": "jorge.castaneda@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-wms",
+    "estado": "activo",
+    "patron": "normal",
+    "hashContrasena": "1d8dc59cac9ff8552293729d9b54c6ddaac0e413dc3955e0ca6a68e8ac6a0032"
+  },
+  {
+    "id": "p-007",
+    "nombre": "Paola Guzmán Herrera",
+    "correo": "paola.guzman@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-wms",
+    "estado": "activo",
+    "patron": "partido",
+    "hashContrasena": "8a8a4bab3f0489594f20b2f1fa5f9ae382cbe1dbb8e550b387dc51acc67cc51d"
+  },
+  {
+    "id": "p-008",
+    "nombre": "Ricardo Núñez Beltrán",
+    "correo": "ricardo.nunez@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-wms",
+    "estado": "activo",
+    "patron": "sobrecarga",
+    "hashContrasena": "d6c852fba1ce87f8d612ac52374eaf969a60642658063b2e5ddc07214cb63b6a"
+  },
+  {
+    "id": "p-009",
+    "nombre": "Fernanda Aguilar Soto",
+    "correo": "fernanda.aguilar@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-erp",
+    "estado": "activo",
+    "patron": "normal",
+    "hashContrasena": "269437a18555b708fb681c352014ffcde4fb79483016ccdca8f4c8d864d3b40b"
+  },
+  {
+    "id": "p-010",
+    "nombre": "Luis Ángel Pacheco Mora",
+    "correo": "luis.pacheco@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-erp",
+    "estado": "activo",
+    "patron": "tarde",
+    "hashContrasena": "f9c0dc1c91d24256a9df621c970bd771672df6f155dc35ffd66af1805e435974"
+  },
+  {
+    "id": "p-011",
+    "nombre": "Daniela Cervantes Rojas",
+    "correo": "daniela.cervantes@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-erp",
+    "estado": "activo",
+    "patron": "temprano",
+    "hashContrasena": "f59a146719393f87e103261f0b70d7ef433af89cdddb0b7b7737465831cb0878"
+  },
+  {
+    "id": "p-012",
+    "nombre": "Emilio Vargas Treviño",
+    "correo": "emilio.vargas@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-erp",
+    "estado": "activo",
+    "patron": "flexible",
+    "hashContrasena": "cc2fe1f3fc9bfb3c1b0ccc0af5658bf3a1e326ad9d20b303cb020a043a2fe1dd"
+  },
+  {
+    "id": "p-013",
+    "nombre": "Sofía Ledesma Pineda",
+    "correo": "sofia.ledesma@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-pos",
+    "estado": "activo",
+    "patron": "normal",
+    "hashContrasena": "d71bcedafc22ffdb6bc7ddc38dedd406f31722edc245b472abea37ead3e0b667"
+  },
+  {
+    "id": "p-014",
+    "nombre": "Andrés Quiroga Salas",
+    "correo": "andres.quiroga@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-pos",
+    "estado": "activo",
+    "patron": "flexible",
+    "hashContrasena": "68e3bec21a96d432fa10b30385b72c70abb8e65eb63f79e42892ab7c087bf62a"
+  },
+  {
+    "id": "p-015",
+    "nombre": "Regina Olvera Fuentes",
+    "correo": "regina.olvera@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-pos",
+    "estado": "activo",
+    "patron": "tarde",
+    "hashContrasena": "d42459de4461940766c4bfa674533eb7b9030dcb23872e792b93c1b372126513"
+  },
+  {
+    "id": "p-016",
+    "nombre": "Tomás Escobedo Rangel",
+    "correo": "tomas.escobedo@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-inf",
+    "estado": "activo",
+    "patron": "nocturno",
+    "hashContrasena": "6697f9e8e311d9289f680b41b0dddaad1e0818d33ebf6d4fcd78add001266b46"
+  },
+  {
+    "id": "p-017",
+    "nombre": "Camila Arriaga Duarte",
+    "correo": "camila.arriaga@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-inf",
+    "estado": "activo",
+    "patron": "normal",
+    "hashContrasena": "f1723705f96759ec1a2248b2a5283a9bf8d62e83469b18a6c75817379b10bd65"
+  },
+  {
+    "id": "p-018",
+    "nombre": "Iván Zamora Cordero",
+    "correo": "ivan.zamora@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-qa",
+    "estado": "activo",
+    "patron": "temprano",
+    "hashContrasena": "cda7e5f7fb868d8c20a00cdcfa5ac8369fc109afd791f47283605206173b167b"
+  },
+  {
+    "id": "p-019",
+    "nombre": "Natalia Bustos Medina",
+    "correo": "natalia.bustos@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-qa",
+    "estado": "activo",
+    "patron": "partido",
+    "hashContrasena": "f6ac30bef6b06a9a625ca709f431d64a07f56d6c0fc36ab375b2073f61e710c0"
+  },
+  {
+    "id": "p-020",
+    "nombre": "Óscar Villaseñor Gil",
+    "correo": "oscar.villasenor@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-scm",
+    "estado": "activo",
+    "patron": "normal",
+    "hashContrasena": "81c5f2eefc5a42e621ab1e431c123707926c1dd4e5f2a11f1ddaef921c4a4ef2"
+  },
+  {
+    "id": "p-021",
+    "nombre": "Ximena Carrillo Tapia",
+    "correo": "ximena.carrillo@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-wms",
+    "estado": "activo",
+    "patron": "flexible",
+    "hashContrasena": "891b84d7da4e90aecf50373fc426bee59ee5e348243c5e90ad50a9805e827457"
+  },
+  {
+    "id": "p-022",
+    "nombre": "Bruno Estrada Lozano",
+    "correo": "bruno.estrada@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-erp",
+    "estado": "activo",
+    "patron": "abierta",
+    "hashContrasena": "3dc9f7407f462c4f3f83ca66ead2531fe2360d11c32608886de6155384a272f8"
+  },
+  {
+    "id": "p-023",
+    "nombre": "Gerardo Fajardo Ponce",
+    "correo": "gerardo.fajardo@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-pos",
+    "estado": "baja",
+    "patron": "normal",
+    "hashContrasena": "20d832d9f43a9f51f507bf96ceabab2bab676ad2491557716cc9968d17de0ed0"
+  },
+  {
+    "id": "p-024",
+    "nombre": "Lorena Ibáñez Cruz",
+    "correo": "lorena.ibanez@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-qa",
+    "estado": "invitado",
+    "patron": "normal",
+    "hashContrasena": null
+  },
+  {
+    "id": "p-025",
+    "nombre": "Martín Solís Navarro",
+    "correo": "martin.solis@demo.kore.test",
+    "rol": "empleado",
+    "areaId": "a-scm",
+    "estado": "invitado",
+    "patron": "normal",
+    "hashContrasena": null
+  }
+]

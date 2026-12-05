@@ -1,0 +1,44 @@
+[
+  {
+    "id": "a-scm",
+    "clave": "SCM",
+    "nombre": "Cadena de suministro (SCM)",
+    "activa": true
+  },
+  {
+    "id": "a-wms",
+    "clave": "WMS",
+    "nombre": "Almacenes (WMS)",
+    "activa": true
+  },
+  {
+    "id": "a-erp",
+    "clave": "ERP",
+    "nombre": "ERP",
+    "activa": true
+  },
+  {
+    "id": "a-pos",
+    "clave": "POS",
+    "nombre": "Punto de venta (POS)",
+    "activa": true
+  },
+  {
+    "id": "a-inf",
+    "clave": "INF",
+    "nombre": "Infraestructura",
+    "activa": true
+  },
+  {
+    "id": "a-mkt",
+    "clave": "MKT",
+    "nombre": "Mercadotecnia",
+    "activa": true
+  },
+  {
+    "id": "a-qa",
+    "clave": "QA",
+    "nombre": "Calidad (QA)",
+    "activa": true
+  }
+]

@@ -298,6 +298,46 @@
     </div>
   </k-card>
 
+  <k-card
+    titulo="k-table y k-pagination"
+    descripcion="Columnas, plantillas, orden, vacío y carga"
+    icon="list"
+  >
+    <div class="flex flex-col gap-4">
+      <k-table
+        etiqueta="Personas de ejemplo"
+        [columnas]="columnasEjemplo"
+        [filas]="filasOrdenadas()"
+        [orden]="ordenEjemplo()"
+        [loading]="tablaCargando()"
+        (ordenChange)="ordenEjemplo.set($event)"
+      >
+        <ng-template kCelda="estado" let-fila>
+          <k-badge [label]="fila.estado" [tono]="fila.estado === 'Activo' ? 'success' : 'accent'" />
+        </ng-template>
+      </k-table>
+      <k-pagination
+        [pagina]="paginaEjemplo()"
+        [tamanoPagina]="3"
+        [total]="8"
+        (paginaChange)="paginaEjemplo.set($event)"
+      />
+      <div class="flex flex-wrap gap-2">
+        <k-button
+          label="Alternar carga"
+          color="secondary"
+          size="sm"
+          (onClick)="tablaCargando.set(!tablaCargando())"
+        />
+      </div>
+      <k-table
+        etiqueta="Tabla vacía"
+        [columnas]="columnasEjemplo"
+        vacio="Sin personas en esta área"
+      />
+    </div>
+  </k-card>
+
   <!-- API -->
   <k-card
     titulo="Backend simulado"

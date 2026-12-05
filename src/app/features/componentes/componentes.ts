@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SaludService } from '../../core/services/salud.service';
 import { Salud } from '../../core/models';
@@ -17,8 +17,13 @@ import {
   KModal,
   KSelect,
   KSelectOption,
+  KCelda,
+  KPagination,
   KProgress,
   KStat,
+  KTable,
+  KTableColumna,
+  KTableOrden,
   KTimeline,
   KTimelineItem,
   ToastService,
@@ -46,8 +51,11 @@ interface Token {
     KMenu,
     KModal,
     KSelect,
+    KCelda,
+    KPagination,
     KProgress,
     KStat,
+    KTable,
     KTimeline,
   ],
   templateUrl: './componentes.html',
@@ -135,6 +143,29 @@ export class Componentes {
     },
   ];
 
+  protected readonly columnasEjemplo: KTableColumna[] = [
+    { clave: 'nombre', titulo: 'Nombre', ordenable: true },
+    { clave: 'area', titulo: 'Área', ordenable: true, ocultarEnMovil: true },
+    { clave: 'estado', titulo: 'Estado' },
+  ];
+  private readonly filasEjemplo = [
+    { id: '1', nombre: 'Ana Torres', area: 'SCM', estado: 'Activo' },
+    { id: '2', nombre: 'Carlos Méndez', area: 'WMS', estado: 'Invitado' },
+    { id: '3', nombre: 'Beatriz Luna', area: 'ERP', estado: 'Activo' },
+  ];
+  protected readonly ordenEjemplo = signal<KTableOrden | null>({
+    clave: 'nombre',
+    direccion: 'asc',
+  });
+  protected readonly filasOrdenadas = computed(() => {
+    const o = this.ordenEjemplo();
+    if (!o) return this.filasEjemplo;
+    const signo = o.direccion === 'asc' ? 1 : -1;
+    const clave = o.clave as 'nombre' | 'area';
+    return [...this.filasEjemplo].sort((a, b) => a[clave].localeCompare(b[clave], 'es') * signo);
+  });
+  protected readonly tablaCargando = signal(false);
+  protected readonly paginaEjemplo = signal(1);
   protected readonly modalAbierto = signal(false);
   protected readonly drawerAbierto = signal(false);
   protected readonly cargandoDemo = signal(false);

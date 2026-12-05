@@ -175,10 +175,15 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Decisión:** `GET /tablero` devuelve estado, KPIs y alertas ya calculados con las mismas funciones que Checar y Mi
   registro, así el back Go tiene una sola regla y los conteos cuadran. El tablero se actualiza solo cada 30 s con la
   pestaña visible, al volver a ella y al entrar a la pantalla (sin recargar la página); no hay WebSockets en la Fase 1.
-- **Consecuencia:** en la Fase 2 el sondeo puede cambiarse por SSE sin tocar el contrato del recurso.
+- **Consecuencia:** en la Fase 2 el sondeo puede cambiarse por SSE sin tocar el contrato del recurso. En el demo la base
+  vive en memoria por pestaña: el tablero refleja lo que se checa en la misma pestaña (al volver a la pantalla o en el
+  siguiente sondeo), no lo de otra pestaña.
+- **Decisión:** una jornada vencida (salida olvidada) no cuenta como "en jornada" sino como "sin salida", para no inflar
+  quién está trabajando ahora.
 
 ## ADR-027 · Detalle de persona por query param (Entrega 4)
 
 - **Decisión:** las alertas son links a `/admin?persona=<id>` (conservando `?area=`), que abren un drawer con el estado,
   las horas y las alertas de la persona. Se puede compartir el enlace y el botón "atrás" lo cierra. Cuando existan
-  Registros (Entrega 6) el drawer enlazará a ellos.
+  Registros (Entrega 6) el drawer enlazará a ellos. Al cerrarlo se regresa en el historial si se abrió desde la
+  pantalla; si se llegó por enlace directo, se quita el parámetro sin agregar otra entrada.

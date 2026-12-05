@@ -249,7 +249,7 @@ resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
 
 - **Rol:** cualquier sesión.
 - **Response 200:** `Lista<Area>` (`{ id, clave, nombre, activa }`) ordenada por nombre, en una sola página (catálogo
-  corto).
+  corto). Incluye las inactivas; los filtros de la UI solo ofrecen las activas.
 
 ### `GET /api/v1/tablero`
 
@@ -264,7 +264,7 @@ resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
     "limiteMinutos": 2760,
     "alertaJornadaHoras": 12,
     "kpis": {
-      "personas": 22, "enJornada": 3, "enComida": 0, "fuera": 19, "asistieronHoy": 20,
+      "personas": 22, "enJornada": 2, "enComida": 0, "fuera": 19, "jornadasSinSalida": 1, "asistieronHoy": 20,
       "minutosHoy": 8936, "minutosSemana": 48683, "sobreLimite": 1,
       "solicitudesPendientes": 4, "semanaAnteriorSinConfirmar": 14
     },
@@ -276,15 +276,21 @@ resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
   `AlertaTablero`: `{ id, tipo, personaId, nombre, mensaje, desde? }` con `tipo` = `JORNADA_LARGA` | `SOBRE_LIMITE` |
   `SOLICITUD_PENDIENTE` | `SEMANA_SIN_CONFIRMAR`.
 - **Reglas:**
+  - `areaId` siempre viene: el área pedida o `null` sin filtro.
   - Solo personas `activo` (del área si hay filtro); el filtro afecta personas, KPIs y alertas.
   - `estado` sale de la última checada **vigente** (mismas reglas que `GET /checadas/hoy`); `desde` es su hora.
   - `minutosHoy` = horas del día de hoy y `minutosSemana` = `minutosTotales` de la semana en curso, ambos calculados
     igual que `GET /registro/semanas/:lunes` (los conteos cuadran con Mi registro).
-  - `asistieronHoy` = personas con una `ENTRADA` vigente hoy (hora de México).
+  - `jornadaVencida` = la jornada abierta lleva más de `alertaJornadaHoras`. Esas personas no cuentan en `enJornada`
+    ni `enComida` sino en `jornadasSinSalida`: `enJornada + enComida + fuera + jornadasSinSalida = personas`.
+  - `asistieronHoy` = personas con una `ENTRADA` vigente hoy (hora de México) o con una jornada en curso no vencida
+    (p. ej. un turno nocturno que empezó ayer). Las horas de ese turno cuentan en el día de su `ENTRADA`, como en Mi
+    registro; Checar, en cambio, muestra la jornada en curso completa.
   - Alertas, con los umbrales de `Configuracion`: `JORNADA_LARGA` si la jornada abierta lleva más de
     `alertaJornadaHoras` (aunque haya empezado la semana anterior); `SOBRE_LIMITE` si la semana pasa de
     `limiteSemanalHoras`; `SOLICITUD_PENDIENTE` (una por persona, con el conteo); `SEMANA_SIN_CONFIRMAR` si
-    `alertaSemanaSinConfirmar` está activa y la persona, activa desde antes, no confirmó la semana anterior. Orden:
+    `alertaSemanaSinConfirmar` está activa y la persona, activa desde antes del lunes de la semana anterior, no la
+    confirmó. Orden:
     jornada larga, límite, solicitudes, confirmaciones; luego por nombre.
 
 ## Solo demo (no implementar en la Fase 2)

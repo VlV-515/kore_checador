@@ -1,12 +1,14 @@
 # Entrega 0 — Base · KE20-9483
 
 ## Objetivo
+
 Proyecto Angular 21 (zoneless, signals, OnPush) con Tailwind v4, CDK, Angular Aria, ESLint, Prettier y Vitest;
 tokens Ayu día/noche con toggle sin destello y `k-logo`; k-components base (`k-button`, `k-input`, `k-select`,
 `k-card`, `k-modal`, `k-toast`, más `k-icon`); esqueleto del backend simulado con `GET /api/v1/salud`;
 galería `/componentes`; documentación, skills propias, licencia MIT, README base y deploy a GitHub Pages.
 
 ## Commits
+
 ```
 482e018 feat: add master prompt
 ba72f86 docs: ajustar prompt maestro (modo autónomo, trabajo en main y skills instaladas) [KE20-9482]
@@ -75,43 +77,45 @@ Nota: el commit de cierre (`docs(entrega): cerrar entrega 0`) se publicó sin es
 
 Revisión en vivo con el preview `kore-checador` (localhost:4200). Dos vueltas: la segunda tras corregir los hallazgos del subagente.
 
-| # | Paso | Resultado | Observado |
-|---|---|---|---|
-| 1 | `/componentes` | ✅ | Galería completa: tokens, noche/día lado a lado, logo, botones, formularios, card, modal, toasts y salud de la API (`GET /api/v1/salud` → `ok`, modo `mock`). |
-| 2 | Cambiar a día y recargar | ✅ | `data-theme="light"` y `localStorage` = `light` tras recargar; sin destello (script inline en `index.html`). |
-| 3 | Ruta profunda directa | ✅ | `/una/ruta/profunda` muestra la 404 de la SPA. En Pages, `404.html` = `index.html` (workflow). |
-| 4 | Enviar formulario vacío | ✅ | "Este campo es requerido" en nombre, correo, área y motivo; `aria-invalid` + `aria-describedby`; toast de aviso. |
-| 5 | Solo teclado; modal atrapa foco y cierra con Esc | ✅ | Enter abre el modal con foco en "Cerrar"; Tab ×5 se queda dentro; Esc cierra y el foco vuelve a "Abrir modal". k-select: flechas/Enter/Esc; Tab cierra y avanza al siguiente campo (vuelta 2). Skip link mueve el foco a `<main>` (vuelta 2). |
-| — | Noche / día | ✅ | Ambos temas; contraste AA calculado (ADR-003). |
-| — | Desktop / 375 px | ✅ | Sin desbordamiento horizontal a 375 px. |
-| — | Carga / vacío / error | ✅ | Botón y card con `loading`; select "Sin opciones"; error de API en la card de salud. |
-| — | Consola sin errores | ✅ | Cero errores; todas las peticiones a `localhost`. |
+| #   | Paso                                             | Resultado | Observado                                                                                                                                                                                                                                     |
+| --- | ------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `/componentes`                                   | ✅        | Galería completa: tokens, noche/día lado a lado, logo, botones, formularios, card, modal, toasts y salud de la API (`GET /api/v1/salud` → `ok`, modo `mock`).                                                                                 |
+| 2   | Cambiar a día y recargar                         | ✅        | `data-theme="light"` y `localStorage` = `light` tras recargar; sin destello (script inline en `index.html`).                                                                                                                                  |
+| 3   | Ruta profunda directa                            | ✅        | `/una/ruta/profunda` muestra la 404 de la SPA. En Pages, `404.html` = `index.html` (workflow).                                                                                                                                                |
+| 4   | Enviar formulario vacío                          | ✅        | "Este campo es requerido" en nombre, correo, área y motivo; `aria-invalid` + `aria-describedby`; toast de aviso.                                                                                                                              |
+| 5   | Solo teclado; modal atrapa foco y cierra con Esc | ✅        | Enter abre el modal con foco en "Cerrar"; Tab ×5 se queda dentro; Esc cierra y el foco vuelve a "Abrir modal". k-select: flechas/Enter/Esc; Tab cierra y avanza al siguiente campo (vuelta 2). Skip link mueve el foco a `<main>` (vuelta 2). |
+| —   | Noche / día                                      | ✅        | Ambos temas; contraste AA calculado (ADR-003).                                                                                                                                                                                                |
+| —   | Desktop / 375 px                                 | ✅        | Sin desbordamiento horizontal a 375 px.                                                                                                                                                                                                       |
+| —   | Carga / vacío / error                            | ✅        | Botón y card con `loading`; select "Sin opciones"; error de API en la card de salud.                                                                                                                                                          |
+| —   | Consola sin errores                              | ✅        | Cero errores; todas las peticiones a `localhost`.                                                                                                                                                                                             |
 
 ## Segunda opinión (subagente)
 
-| # | Hallazgo | Resolución |
-|---|---|---|
-| 1 | Skip link `#contenido` navegaba por `<base href>` | Corregido: el clic mueve el foco a `<main>`. |
-| 2 | k-select des-seleccionaba al reelegir la opción actual | Corregido + prueba. |
-| 3 | Tab con la lista abierta perdía el foco | Corregido: devuelve el foco al disparador y el Tab nativo avanza. |
-| 4 | Toasts se cierran sin pausa (WCAG 2.2.1) | Corregido: pausa con hover/foco. |
-| 5 | Toasts por encima del overlay del modal | Aceptado (ADR-011). |
-| 6 | `k-card` sin estado visual de carga | Corregido: opacidad + spinner. |
-| 7 | `loading` en k-button perdía el foco | Corregido: `aria-disabled` + bloqueo del clic. |
-| 8 | 404 para método no permitido | Corregido: 405 documentado. |
-| 9 | `decodeURIComponent` sin control | Corregido: 400 `RUTA_INVALIDA`. |
-| 10 | Referencias compartidas entre mock y UI | Corregido: `structuredClone`. |
-| 11 | `indexOf('/api/v1/')` laxo | Corregido: `startsWith`. |
-| 12 | Tema guardado sin elección del usuario | Corregido: solo `alternar()` persiste. |
-| 13 | `k-logo` con `role="img"` sin nombre | Corregido. |
-| 14 | Hover ocultaba el borde de error | Corregido. |
-| 15 | `aria-live` creado junto con su texto | Descartado: el error ya se enlaza con `aria-describedby` y se anuncia al enfocar. |
-| 16 | `<li>` "Sin opciones" inválido en listbox | Corregido. |
-| 17 | Temporizadores colgados | Corregido. |
-| 18 | `cancel-in-progress: true` en Pages | Corregido a `false`. |
+| #   | Hallazgo                                               | Resolución                                                                        |
+| --- | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 1   | Skip link `#contenido` navegaba por `<base href>`      | Corregido: el clic mueve el foco a `<main>`.                                      |
+| 2   | k-select des-seleccionaba al reelegir la opción actual | Corregido + prueba.                                                               |
+| 3   | Tab con la lista abierta perdía el foco                | Corregido: devuelve el foco al disparador y el Tab nativo avanza.                 |
+| 4   | Toasts se cierran sin pausa (WCAG 2.2.1)               | Corregido: pausa con hover/foco.                                                  |
+| 5   | Toasts por encima del overlay del modal                | Aceptado (ADR-011).                                                               |
+| 6   | `k-card` sin estado visual de carga                    | Corregido: opacidad + spinner.                                                    |
+| 7   | `loading` en k-button perdía el foco                   | Corregido: `aria-disabled` + bloqueo del clic.                                    |
+| 8   | 404 para método no permitido                           | Corregido: 405 documentado.                                                       |
+| 9   | `decodeURIComponent` sin control                       | Corregido: 400 `RUTA_INVALIDA`.                                                   |
+| 10  | Referencias compartidas entre mock y UI                | Corregido: `structuredClone`.                                                     |
+| 11  | `indexOf('/api/v1/')` laxo                             | Corregido: `startsWith`.                                                          |
+| 12  | Tema guardado sin elección del usuario                 | Corregido: solo `alternar()` persiste.                                            |
+| 13  | `k-logo` con `role="img"` sin nombre                   | Corregido.                                                                        |
+| 14  | Hover ocultaba el borde de error                       | Corregido.                                                                        |
+| 15  | `aria-live` creado junto con su texto                  | Descartado: el error ya se enlaza con `aria-describedby` y se anuncia al enfocar. |
+| 16  | `<li>` "Sin opciones" inválido en listbox              | Corregido.                                                                        |
+| 17  | Temporizadores colgados                                | Corregido.                                                                        |
+| 18  | `cancel-in-progress: true` en Pages                    | Corregido a `false`.                                                              |
 
 ## Decisiones propias
+
 ADR-001 a ADR-011 en `docs/decisiones.md`.
 
 ## Pendientes
+
 - Instalar `ayu` (bloqueado por permisos del entorno) y contrastar valores (ADR-002).

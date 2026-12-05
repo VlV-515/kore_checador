@@ -1,13 +1,16 @@
 # Entrega 2 — Checar (home del empleado) · KE20-9485
 
 ## Objetivo
+
 Pantalla Checar mobile-first: reloj con la hora del servidor, botón con la acción válida según el estado, horas del
 día sin la comida, timeline del día y detalle de cada checada (IP, user-agent, hash y hash anterior). Backend
 simulado con checadas append-only, hash SHA-256 encadenado por persona, secuencia validada (409) y semilla de dos
 semanas. Nuevos k-components: `k-badge`, `k-stat`, `k-timeline`.
 
 ## Commits
+
 Rango `entrega-1..entrega-2`.
+
 ```
 c22fa62 feat(checadas): agregar modelo Checada y cálculo de horas por jornada [KE20-9485]
 95b08db refactor(mock-backend): mover ipDe a red.ts para evitar dependencias circulares [KE20-9485]
@@ -35,39 +38,41 @@ d6ae60a fix(k-timeline): anunciar la acción y el evento en curso [KE20-9485]
 
 Revisión en vivo con el preview `kore-checador`. Dos vueltas.
 
-| # | Paso (§10) | Resultado | Observado |
-|---|---|---|---|
-| 1 | Registrar Entrada | ✅ | Toast "Entrada registrada a las 22:38."; estado "En jornada" con punto animado; botones Iniciar comida / Registrar salida. |
-| 2 | Inicio y fin de comida | ✅ | Estado "En comida" y luego "En jornada"; la comida no suma a las horas trabajadas. |
-| 3 | Registrar Salida | ✅ | Estado "Fuera de jornada"; timeline con las 4 checadas. Vuelta 2: la salida de una jornada que empezó ayer (persona `abierta`) conserva el timeline y la rotula "Jornada del 03 dic". |
-| 4 | Detalle con hash | ✅ | Drawer con tipo, fecha y hora con segundos, origen, IP (203.0.113.x), user-agent, hash y hash anterior; Esc cierra. |
-| 5 | Secuencia inválida | ✅ | Panel "Modo demo" envía SALIDA estando fuera: 409 y toast "No puedes registrar SALIDA sin una ENTRADA." |
-| 6 | Móvil y dos temas | ✅ | 375 px noche y día: botones grandes a lo ancho; "Sin comida" se partía en dos líneas (corregido a HH:MM + detalle). |
-| — | Jornada abierta > 12 h | ✅ | Aviso con fecha y hora de la entrada; timeline con fecha para la checada de otro día. |
-| — | Consola | ✅ | Sin errores. |
+| #   | Paso (§10)             | Resultado | Observado                                                                                                                                                                             |
+| --- | ---------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Registrar Entrada      | ✅        | Toast "Entrada registrada a las 22:38."; estado "En jornada" con punto animado; botones Iniciar comida / Registrar salida.                                                            |
+| 2   | Inicio y fin de comida | ✅        | Estado "En comida" y luego "En jornada"; la comida no suma a las horas trabajadas.                                                                                                    |
+| 3   | Registrar Salida       | ✅        | Estado "Fuera de jornada"; timeline con las 4 checadas. Vuelta 2: la salida de una jornada que empezó ayer (persona `abierta`) conserva el timeline y la rotula "Jornada del 03 dic". |
+| 4   | Detalle con hash       | ✅        | Drawer con tipo, fecha y hora con segundos, origen, IP (203.0.113.x), user-agent, hash y hash anterior; Esc cierra.                                                                   |
+| 5   | Secuencia inválida     | ✅        | Panel "Modo demo" envía SALIDA estando fuera: 409 y toast "No puedes registrar SALIDA sin una ENTRADA."                                                                               |
+| 6   | Móvil y dos temas      | ✅        | 375 px noche y día: botones grandes a lo ancho; "Sin comida" se partía en dos líneas (corregido a HH:MM + detalle).                                                                   |
+| —   | Jornada abierta > 12 h | ✅        | Aviso con fecha y hora de la entrada; timeline con fecha para la checada de otro día.                                                                                                 |
+| —   | Consola                | ✅        | Sin errores.                                                                                                                                                                          |
 
 ## Segunda opinión (subagente)
 
-| # | Hallazgo | Resolución |
-|---|---|---|
-| 1 | La salida de una jornada de otro día vaciaba "hoy" | Corregido: incluye la jornada que terminó hoy + prueba. |
-| 2 | La ausencia aleatoria podía borrar la jornada abierta sembrada | Corregido: los casos sembrados no tienen ausencias. |
-| 3 | Carrera entre validar y guardar (cadena bifurcada) | Corregido: cola por persona + prueba con dos ENTRADA simultáneas; contrato pide atomicidad en Go. |
-| 4 | Jornada sin SALIDA sumaba horas hasta la siguiente ENTRADA | Corregido: queda `incompleta` sin sumar + prueba. |
-| 5 | Toast duplicado en 5xx/403 | Corregido: la pantalla solo avisa 409/422. |
-| 6 | Pruebas de criterios faltantes | Agregadas: 409 + toast, doble clic, body con ts/ip/hash ignorado, vector de hash. |
-| 7 | `ts` podía retroceder | Corregido: hora monótona por persona. |
-| 8 | Horas recalculadas en el cliente | Corregido: parte de los minutos del servidor y solo suma el tramo en curso. |
-| 9 | Cómputo cada segundo | Corregido: lo que no necesita el segundo depende del minuto. |
-| 10 | Reloj con deriva | Corregido: `setTimeout` alineado al segundo; desfase compensa la mitad del viaje. |
-| 11 | Textos vivos que se re-anunciaban | Corregido: `<time>` a nivel de minuto; región viva siempre montada; sin horas en el aviso. |
-| 12 | Timeline sin acción anunciada | Corregido: "Ver detalle:" y "(en curso)" para lectores + `aria-current`. |
-| 13 | JSON canónico ambiguo frente a Go | Corregido: contrato con reglas exactas y vector de referencia. |
+| #   | Hallazgo                                                       | Resolución                                                                                        |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 1   | La salida de una jornada de otro día vaciaba "hoy"             | Corregido: incluye la jornada que terminó hoy + prueba.                                           |
+| 2   | La ausencia aleatoria podía borrar la jornada abierta sembrada | Corregido: los casos sembrados no tienen ausencias.                                               |
+| 3   | Carrera entre validar y guardar (cadena bifurcada)             | Corregido: cola por persona + prueba con dos ENTRADA simultáneas; contrato pide atomicidad en Go. |
+| 4   | Jornada sin SALIDA sumaba horas hasta la siguiente ENTRADA     | Corregido: queda `incompleta` sin sumar + prueba.                                                 |
+| 5   | Toast duplicado en 5xx/403                                     | Corregido: la pantalla solo avisa 409/422.                                                        |
+| 6   | Pruebas de criterios faltantes                                 | Agregadas: 409 + toast, doble clic, body con ts/ip/hash ignorado, vector de hash.                 |
+| 7   | `ts` podía retroceder                                          | Corregido: hora monótona por persona.                                                             |
+| 8   | Horas recalculadas en el cliente                               | Corregido: parte de los minutos del servidor y solo suma el tramo en curso.                       |
+| 9   | Cómputo cada segundo                                           | Corregido: lo que no necesita el segundo depende del minuto.                                      |
+| 10  | Reloj con deriva                                               | Corregido: `setTimeout` alineado al segundo; desfase compensa la mitad del viaje.                 |
+| 11  | Textos vivos que se re-anunciaban                              | Corregido: `<time>` a nivel de minuto; región viva siempre montada; sin horas en el aviso.        |
+| 12  | Timeline sin acción anunciada                                  | Corregido: "Ver detalle:" y "(en curso)" para lectores + `aria-current`.                          |
+| 13  | JSON canónico ambiguo frente a Go                              | Corregido: contrato con reglas exactas y vector de referencia.                                    |
 
 Juicio: todo resuelto en una vuelta; la vuelta 2 en vivo no encontró regresiones. Auto-aprobada.
 
 ## Decisiones propias
+
 ADR-017 a ADR-020 en `docs/decisiones.md`.
 
 ## Pendientes
+
 - El umbral de 12 h es fijo hasta la configuración de la Entrega 7.

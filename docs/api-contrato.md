@@ -7,36 +7,41 @@ Este documento es lo que implementará el backend Go de la Fase 2. En la Fase 1 
 
 ## Convenciones
 
-| Tema | Regla |
-|---|---|
-| Base | `${apiUrl}/api/v1` |
-| Formato | JSON, llaves en **camelCase** |
-| Fechas | String ISO-8601 en **UTC** (`2026-12-04T15:02:11.000Z`). La UI convierte a `America/Mexico_City`. |
-| Auth | `Authorization: Bearer <token>` en todo salvo los endpoints marcados como públicos |
-| Listas | `{ items: T[], total: number, pagina: number, tamanoPagina: number }`; query `pagina` (1..n), `tamanoPagina` |
-| Errores | Status HTTP real + cuerpo `ApiError` |
-| Reglas de servidor | Hora, IP, user-agent, validaciones, permisos, hash, tokens y bitácora se resuelven **en el servidor** |
+| Tema               | Regla                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Base               | `${apiUrl}/api/v1`                                                                                           |
+| Formato            | JSON, llaves en **camelCase**                                                                                |
+| Fechas             | String ISO-8601 en **UTC** (`2026-12-04T15:02:11.000Z`). La UI convierte a `America/Mexico_City`.            |
+| Auth               | `Authorization: Bearer <token>` en todo salvo los endpoints marcados como públicos                           |
+| Listas             | `{ items: T[], total: number, pagina: number, tamanoPagina: number }`; query `pagina` (1..n), `tamanoPagina` |
+| Errores            | Status HTTP real + cuerpo `ApiError`                                                                         |
+| Reglas de servidor | Hora, IP, user-agent, validaciones, permisos, hash, tokens y bitácora se resuelven **en el servidor**        |
 
 ### `ApiError`
 
 ```json
-{ "codigo": "SECUENCIA_INVALIDA", "mensaje": "No puedes registrar SALIDA sin una ENTRADA.", "detalles": { "tipo": "..." } }
+{
+  "codigo": "SECUENCIA_INVALIDA",
+  "mensaje": "No puedes registrar SALIDA sin una ENTRADA.",
+  "detalles": { "tipo": "..." }
+}
 ```
 
-| Status | Uso |
-|---|---|
-| 400 | Request mal formado |
-| 401 | Sin token, token inválido o expirado (`SESION_EXPIRADA`) |
-| 403 | Rol sin permiso (`SIN_PERMISO`) |
-| 404 | Recurso inexistente (`NO_ENCONTRADO`) |
-| 405 | Método no soportado en una ruta existente (`METODO_NO_PERMITIDO`) |
-| 409 | Conflicto de estado (secuencia de checadas, duplicados) |
-| 422 | Validación de campos (`VALIDACION`, con `detalles` por campo) |
-| 500 | Error inesperado (`ERROR_INTERNO`) |
+| Status | Uso                                                               |
+| ------ | ----------------------------------------------------------------- |
+| 400    | Request mal formado                                               |
+| 401    | Sin token, token inválido o expirado (`SESION_EXPIRADA`)          |
+| 403    | Rol sin permiso (`SIN_PERMISO`)                                   |
+| 404    | Recurso inexistente (`NO_ENCONTRADO`)                             |
+| 405    | Método no soportado en una ruta existente (`METODO_NO_PERMITIDO`) |
+| 409    | Conflicto de estado (secuencia de checadas, duplicados)           |
+| 422    | Validación de campos (`VALIDACION`, con `detalles` por campo)     |
+| 500    | Error inesperado (`ERROR_INTERNO`)                                |
 
 ## Endpoints
 
 ### `GET /api/v1/salud` — prueba de vida
+
 - **Rol:** público.
 - **Request:** sin cuerpo.
 - **Response 200:**
@@ -57,6 +62,7 @@ el back Go debe usar un KDF lento como bcrypt o argon2id). Token de sesión: JWT
 `exp` (8 h).
 
 ### `POST /api/v1/auth/login`
+
 - **Rol:** público.
 - **Request:** `{ "correo": "admin@demo.kore.test", "contrasena": "…" }`
 - **Response 200:** `{ "token": "<jwt>", "persona": Persona }`
@@ -67,12 +73,15 @@ el back Go debe usar un KDF lento como bcrypt o argon2id). Token de sesión: JWT
   Bitácora: `login` o `login.fallido` (solo si el correo existe).
 
 ### `GET /api/v1/auth/yo`
+
 - **Rol:** cualquier sesión. **Response 200:** `Persona`. **Errores:** 401 `SESION_EXPIRADA`.
 
 ### `POST /api/v1/auth/logout`
+
 - **Rol:** cualquier sesión. **Response 204.** Bitácora: `logout`.
 
 ### `GET /api/v1/auth/invitaciones/:token`
+
 - **Rol:** público.
 - **Response 200:** `{ "nombre", "correo", "areaNombre", "expiraEn" }`
 - **Errores:** 404 `TOKEN_INVALIDO`; 409 `TOKEN_USADO` (también si la persona ya está `activo`), `TOKEN_VENCIDO`
@@ -80,6 +89,7 @@ el back Go debe usar un KDF lento como bcrypt o argon2id). Token de sesión: JWT
 - **Reglas:** la invitación solo sirve mientras la persona siga `invitado`.
 
 ### `POST /api/v1/auth/activar`
+
 - **Rol:** público (con token de invitación).
 - **Request:** `{ "token", "contrasena", "aceptaAviso": true, "aceptaAcuerdo": true }`
 - **Response 200:** `{ "token": "<jwt>", "persona": Persona }` (queda con sesión iniciada).
@@ -90,16 +100,19 @@ el back Go debe usar un KDF lento como bcrypt o argon2id). Token de sesión: JWT
   `usada`. Bitácora: `invitacion.aceptada`, `persona.activada`, `login`.
 
 ### `POST /api/v1/auth/recuperar`
+
 - **Rol:** público. **Request:** `{ "correo" }`. **Response 204 siempre.**
 - **Reglas:** si el correo es de una persona `activo`, se genera un token de un solo uso con vigencia de 1 h y se envía
   por correo; los enlaces anteriores sin usar de esa persona quedan reemplazados (`TOKEN_REEMPLAZADO`). La respuesta no revela si el correo existe.
   Bitácora: `recuperacion.solicitada`.
 
 ### `GET /api/v1/auth/recuperaciones/:token`
+
 - **Rol:** público. **Response 204** si el token sirve. **Errores:** 404 `TOKEN_INVALIDO` (incluye persona que ya no
   está `activo`); 409 `TOKEN_USADO`, `TOKEN_VENCIDO` (más de 1 h) o `TOKEN_REEMPLAZADO` (se pidió un enlace más reciente).
 
 ### `POST /api/v1/auth/restablecer`
+
 - **Rol:** público. **Request:** `{ "token", "contrasena" }`. **Response 204.**
 - **Errores:** los del token; 422 `VALIDACION` (`detalles.contrasena`).
 - **Reglas:** token de un solo uso. Bitácora: `contrasena.restablecida`.
@@ -122,6 +135,7 @@ fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fue
   `ENTRADA` (hora de México).
 
 ### `GET /api/v1/checadas/hoy`
+
 - **Rol:** cualquier sesión (la persona del token).
 - **Response 200:** `JornadaHoy`
   ```json
@@ -140,6 +154,7 @@ fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fue
   servidor: el cliente la usa para su reloj.
 
 ### `POST /api/v1/checadas`
+
 - **Rol:** cualquier sesión. **Request:** `{ "tipo": "ENTRADA" }` (solo el tipo).
 - **Response 201:** `Checada`.
 - **Errores:** 409 `SECUENCIA_INVALIDA` con `detalles.estado` y `detalles.permitidas` (separadas por coma);
@@ -150,11 +165,76 @@ fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fue
   peticiones simultáneas no bifurcan la cadena: una pasa y la otra recibe 409. Bitácora: `checada.registrada`.
 
 ### `GET /api/v1/checadas/:id`
+
 - **Rol:** el dueño o `admin`. **Response 200:** `Checada`. **Errores:** 404 `NO_ENCONTRADO` (también si es de otra
   persona, para no revelar ids).
+
+## Registro semanal y solicitudes (Entrega 3)
+
+La semana va de lunes a domingo (hora de México) y se identifica con la fecha de su lunes (`YYYY-MM-DD`). Las horas
+se calculan solo con checadas **vigentes**: si una checada tiene una corrección (otra checada con `corrigeA` = su id),
+cuenta la corrección y el original se conserva intacto. Los límites salen de `Configuracion`
+(`limiteSemanalHoras`, `alertaJornadaHoras`).
+
+`DiaRegistro`: `{ fecha, checadas: [Checada], minutosTrabajados, minutosComida, incompleta, abierta, abiertaVencida }`.
+
+- `incompleta`: hubo una `ENTRADA` nueva sin `SALIDA` previa; ese tramo no suma horas.
+- `abierta`: la jornada sigue sin `SALIDA`. Suma hasta "ahora" mientras no pase de `alertaJornadaHoras` desde su
+  `ENTRADA`; después `abiertaVencida` = `true` y no suma (se asume olvidada hasta registrar la salida o aprobar una
+  corrección).
+
+### `GET /api/v1/registro/semanas/:lunes`
+
+- **Rol:** cualquier sesión (la persona del token).
+- **Response 200:** `SemanaRegistro`
+  ```json
+  {
+    "semana": "2026-11-23",
+    "dias": [DiaRegistro × 7],
+    "minutosTotales": 2418,
+    "limiteMinutos": 2760,
+    "cerrada": true,
+    "confirmacion": null,
+    "solicitudesPendientes": 0,
+    "puedeConfirmar": true
+  }
+  ```
+  Si no se puede confirmar, `puedeConfirmar` = `false` y `motivoNoConfirmable` es `SEMANA_EN_CURSO`,
+  `SOLICITUDES_PENDIENTES` o `YA_CONFIRMADA` (en ese orden de prioridad: confirmada, en curso, pendientes).
+- **Errores:** 422 `VALIDACION` (`detalles.lunes`) si la fecha no es un lunes válido.
+- **Reglas:** `cerrada` = ya terminó el domingo. `solicitudesPendientes` cuenta las solicitudes pendientes de la
+  persona cuya `ts` cae en esa semana.
+
+### `POST /api/v1/registro/semanas/:lunes/confirmacion`
+
+- **Rol:** cualquier sesión. **Request:** sin cuerpo.
+- **Response 201:** `ConfirmacionSemana` `{ id, personaId, semana, confirmadaEn, minutosTotales }`.
+- **Errores:** 409 con `codigo` = el motivo (`SEMANA_EN_CURSO`, `SOLICITUDES_PENDIENTES`, `YA_CONFIRMADA`); 422 como
+  en el GET.
+- **Reglas:** `confirmadaEn` es la hora del servidor; `minutosTotales` es una foto del total al confirmar (si después
+  se aprueba una corrección de esa semana, la confirmación no cambia). Bitácora: `semana.confirmada`.
+
+`Solicitud`: `{ id, personaId, tipo, ts, motivo, estado: "pendiente"|"aprobada"|"rechazada", creadaEn, checadaId?,
+resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
+
+### `GET /api/v1/solicitudes`
+
+- **Rol:** `empleado` ve solo las suyas; `admin` ve todas.
+- **Query:** `estado` (opcional), `personaId` (solo admin), `pagina` (1), `tamanoPagina` (20, máx. 100).
+- **Response 200:** `Lista<Solicitud>`, más reciente primero (`creadaEn`).
+
+### `POST /api/v1/solicitudes`
+
+- **Rol:** cualquier sesión. **Request:** `{ "tipo": "SALIDA", "ts": "2026-11-26T00:30:00.000Z", "motivo": "…", "checadaId"?: "…" }`.
+- **Response 201:** `Solicitud` con `estado` = `pendiente`.
+- **Errores:** 422 `VALIDACION` con `detalles` por campo: `tipo` (no válido), `ts` (falta o es futura), `motivo`
+  (mínimo 10 caracteres sin contar espacios de los extremos), `checadaId` (no existe o es de otra persona).
+- **Reglas:** nunca modifica checadas; si se aprueba (Entrega 5) se crea una checada nueva con `corrigeA` =
+  `checadaId`. Bitácora: `solicitud.creada`.
 
 ## Solo demo (no implementar en la Fase 2)
 
 ### `GET /api/v1/demo/correos`
+
 - Bandeja de correo simulada: `Lista<CorreoSimulado>` (`id`, `tipo`, `para`, `asunto`, `cuerpo`, `enlace`,
   `enviadoEn`), más reciente primero, en una sola página. En la Fase 2 los correos se envían de verdad y este endpoint desaparece.

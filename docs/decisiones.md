@@ -4,6 +4,7 @@ Decisiones menores tomadas durante la construcción (§2.4 del prompt maestro: s
 Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]** conviene que las revise el responsable.
 
 ## ADR-001 · Instalación inicial de npm con `--legacy-peer-deps` (Entrega 0)
+
 - **Contexto:** `ng new` falló en `npm install` con `Cannot read properties of null (reading 'edgesOut')`, un bug de
   npm 10.9 al resolver el peer set de `vitest`.
 - **Decisión:** primera instalación con `--legacy-peer-deps` para generar el lockfile y después `npm install`
@@ -11,6 +12,7 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Consecuencia:** el lockfile es estándar; no hay `.npmrc` con banderas especiales.
 
 ## ADR-002 · Paleta Ayu transcrita sin el paquete `ayu` instalado (Entrega 0) **[validar]**
+
 - **Contexto:** §4 permite `ayu` como devDependency para tomar los colores, pero el entorno de permisos de la sesión
   bloqueó `npm install -D ayu`.
 - **Decisión:** los primitivos `--ayu-*` de `src/styles.css` se transcribieron de la paleta oficial de Ayu (MIT):
@@ -19,6 +21,7 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Consecuencia:** cero dependencias nuevas. Pendiente: instalar `ayu` y contrastar los valores si se desea.
 
 ## ADR-003 · Ajustes de contraste WCAG AA sobre la paleta Ayu (Entrega 0)
+
 - **Contexto:** varios colores de Ayu no llegan a 4.5:1 como texto: `muted` noche (`#565B66` = 2.8:1) y en día
   los colores de estado (`#86B300` = 2.4:1, `#FFAA33` = 1.8:1…).
 - **Decisión:** se conservan los primitivos Ayu y los **tokens semánticos** de texto se ajustan sobre el mismo tono
@@ -28,44 +31,53 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Consecuencia:** AA en ambos temas; el aspecto sigue siendo Ayu.
 
 ## ADR-004 · Íconos SVG propios (`k-icon`) (Entrega 0)
+
 - **Contexto:** el ERP usa Material Icons (fuente). Aquí no hay Angular Material ni CDNs (§3, §4).
 - **Decisión:** set propio de íconos SVG 24×24 de trazo, dibujados inline desde `k-icons.ts`.
 - **Consecuencia:** cero peticiones externas; `icon` en los k-components recibe un nombre tipado (`KIconName`).
 
 ## ADR-005 · Tipografía del sistema (Entrega 0)
+
 - **Decisión:** pila `system-ui` / `ui-monospace`; no se descargan fuentes (cumple "sin CDNs, self-hosted" sin peso extra).
 
 ## ADR-006 · Nombres de archivo (Entrega 0)
+
 - **Decisión:** componentes con el estilo del CLI v21 (`k-button.ts`, clase `KButton`); services, guards e
   interceptores con el sufijo que pide §9 (`auth.service.ts`, `token.interceptor.ts`).
 
 ## ADR-007 · `k-select` sobre Listbox de Angular Aria + overlay del CDK (Entrega 0)
+
 - **Contexto:** el `Combobox` de `@angular/aria` 21 está orientado a inputs con filtro.
 - **Decisión:** disparador `role="combobox"` + `ngListbox` (activedescendant, selección explícita) en un
   `cdkConnectedOverlay`. Teclado: flechas/Enter/Espacio abren, Esc cierra y devuelve el foco, typeahead de Aria.
 - **Consecuencia:** misma API que el ERP (`options`, `multiple`, CVA) y accesibilidad de Aria.
 
 ## ADR-008 · Única importación de `mock-backend` en `app.config.ts` (Entrega 0)
+
 - **Decisión:** el interceptor mock se registra en `app.config.ts` solo con `environment.useMock`. Una regla
   `no-restricted-imports` de ESLint impide importar `mock-backend/` desde cualquier otro archivo (pruebas incluidas,
   que usan `HttpTestingController`).
 - **Consecuencia:** la Fase 2 borra la carpeta y esa línea.
 
 ## ADR-009 · `k-button` conserva el output `onClick` del ERP (Entrega 0)
+
 - **Decisión:** se desactiva puntualmente `@angular-eslint/no-output-on-prefix` para mantener la API del ERP.
   Se agregan inputs propios: `loading`, `type`, `size`, `block`, `soloIcono`. Colores del ERP soportados:
   `primary`, `secondary`, `warn`, `green`, `orange`, `purple`, `gray`, `transparent`.
 
 ## ADR-010 · `data-theme` anidable (Entrega 0)
+
 - **Decisión:** los tokens se declaran en `[data-theme='…']` (no solo `:root`) para que la galería muestre
   noche y día lado a lado. El atributo vive en `<html>` para toda la app.
 
 ## ADR-011 · Toasts por encima de los overlays (Entrega 0)
+
 - **Decisión:** `k-toast` vive en la raíz con `z-index` mayor al del overlay del CDK para que un aviso se vea
   incluso con un modal abierto. El botón "Cerrar" del toast queda fuera de la trampa de foco; el toast se cierra
   solo (con pausa al enfocarlo) y no bloquea el modal.
 
 ## ADR-012 · La sesión guardada se confirma con el servidor al arrancar (Entrega 1)
+
 - **Contexto:** el token y la persona viven en `sessionStorage`; sin validarlos, un JWT vencido o un `rol` editado a
   mano mostrarían el shell hasta la primera llamada a la API.
 - **Decisión:** `provideAppInitializer` llama a `AuthService.validarSesion()` (`GET /auth/yo`) antes de evaluar
@@ -73,44 +85,75 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Consecuencia:** en el demo, recargar después de activar una invitación regresa a la semilla y pide login otra vez.
 
 ## ADR-013 · Abrir un enlace de un solo uso cierra la sesión abierta (Entrega 1)
+
 - **Contexto:** la bandeja demo se ve dentro del shell; activar o restablecer con otra sesión abierta mezclaría cuentas.
 - **Decisión:** `cerrarSesionAbiertaGuard` en `/activar/:token` y `/restablecer/:token` cierra la sesión local y avisa
   con un toast.
 
 ## ADR-014 · 401 manejado por petición con `HttpContextToken` (Entrega 1)
+
 - **Decisión:** en vez de una lista de URLs públicas, los services marcan con `OMITIR_401_GLOBAL` las peticiones cuyo
   401 es parte del flujo (login, enlaces, logout, `yo`). El interceptor de errores solo cierra la sesión una vez aunque
   lleguen varios 401 y conserva la ruta en `volver`. `rutaSegura()` sanea `volver` (solo rutas internas, nunca pantallas
   de acceso).
 
 ## ADR-015 · Bundle inicial: imports directos en código eager y bandeja demo diferida (Entrega 1)
+
 - **Contexto:** importar desde el barrel `shared/k-components` en código eager (`app.ts`, interceptores, layouts)
   metía todos los k-components al bundle inicial (530 kB > presupuesto de 500 kB).
 - **Decisión:** el código eager importa cada componente desde su archivo; las features lazy siguen usando el barrel.
   La bandeja de correo demo se carga con `@defer (on idle)`. Resultado: ~364 kB.
 
 ## ADR-016 · Cerrar sesión y toasts (Entrega 1)
+
 - **Decisión:** el aviso "Sesión expirada" es solo un toast (sin banner en el login). Logout siempre limpia la sesión
   local, incluso si la API falla.
 
 ## ADR-017 · Hora de México con desfase fijo UTC−06:00 (Entrega 2)
+
 - **Contexto:** la semilla y los cálculos necesitan convertir horas locales de la Ciudad de México a UTC.
 - **Decisión:** desde 2022 la CDMX no tiene horario de verano; `mxAUtc()` usa UTC−06:00 fijo. Para mostrar se sigue
   usando `Intl` con `America/Mexico_City`.
 - **Consecuencia:** si la regla cambiara, solo se ajusta `DESFASE_MX_HORAS`.
 
 ## ADR-018 · Reloj con la hora del servidor (Entrega 2)
+
 - **Decisión:** Checar calcula el desfase entre `JornadaHoy.ahora` y el reloj del dispositivo y muestra la hora del
   servidor; las horas de la jornada abierta se recalculan cada segundo en el cliente con las mismas reglas
   (`agruparJornadas`). El valor oficial siempre es el del servidor.
 
 ## ADR-019 · Panel "Modo demo" para probar el 409 (Entrega 2)
+
 - **Contexto:** la UI solo ofrece la acción válida, así que no hay forma natural de ver una secuencia inválida.
 - **Decisión:** con `environment.demo`, Checar muestra un panel plegable que envía cualquier tipo de checada; el
   servidor responde 409 y la pantalla lo avisa con un toast. No existe fuera del demo.
 
 ## ADR-020 · Semilla de checadas (Entrega 2)
+
 - **Decisión:** desde el lunes de hace dos semanas hasta hoy (dos semanas completas más la actual) con patrones (`normal`, `temprano`, `tarde`, `partido`, `sobrecarga`, `flexible`,
   `nocturno`, `abierta`), ausencias ocasionales y ~8 % de checadas por Slack. La empleada y la admin demo empiezan
   hoy "fuera" para poder registrar su entrada. `sobrecarga` supera 46 h; `abierta` deja una jornada sin salida desde
   el último día hábil (> 12 h).
+
+## ADR-021 · Configuración en `assets/mock/configuracion.json` (Entrega 3)
+
+- **Decisión:** el límite semanal (46 h), la alerta de jornada (12 h), el aviso de semana sin confirmar y la
+  retención se siembran desde `configuracion.json` y viven en `mock-db`. El cliente nunca los fija: los recibe en las
+  respuestas (`limiteMinutos`) o, en la Entrega 7, por el endpoint de configuración.
+
+## ADR-022 · La semana se identifica por su lunes (Entrega 3)
+
+- **Decisión:** `/registro/semanas/:lunes` con la fecha del lunes en hora de México, y `?semana=YYYY-MM-DD` en Mi
+  registro (sin parámetro = semana actual; no se navega a semanas futuras). Evita ambigüedades de semanas ISO.
+
+## ADR-023 · Checadas vigentes y jornadas abiertas vencidas (Entrega 3)
+
+- **Decisión:** las horas usan solo checadas vigentes (una corrección reemplaza a la checada que corrige, sin borrarla).
+  Una jornada abierta suma horas hasta `alertaJornadaHoras`; pasado ese umbral se marca `abiertaVencida` y no suma,
+  para que una salida olvidada no infle la semana (antes llegaba a 60 h). La persona lo corrige con una solicitud.
+- **Consecuencia:** la confirmación guarda una foto de `minutosTotales`; una corrección aprobada después no la altera.
+
+## ADR-024 · Confirmar semana deshabilitado con motivo visible (Entrega 3)
+
+- **Decisión:** el botón "Confirmar semana" se deshabilita cuando `puedeConfirmar` es `false` y la tarjeta explica el
+  motivo que da el servidor. El servidor sigue validando: un 409 se muestra con su mensaje y se recarga la semana.

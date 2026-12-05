@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Checada, JornadaHoy } from '../../core/models';
+import { ToastService } from '../../shared/k-components';
 import { Checar } from './checar';
 
 const entrada: Checada = {
@@ -54,6 +55,7 @@ describe('Checar', () => {
         estado: 'en_jornada',
         permitidas: ['INICIO_COMIDA', 'SALIDA'],
         checadas: [entrada],
+        minutosTrabajados: 120,
       }),
     );
     await fixture.whenStable();
@@ -82,5 +84,45 @@ describe('Checar', () => {
     );
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('En jornada');
+  });
+
+  it('ante un 409 muestra el mensaje del servidor y reactiva los botones', async () => {
+    const { fixture, http } = crear();
+    const error = vi.spyOn(TestBed.inject(ToastService), 'error');
+    http.expectOne('/api/v1/checadas/hoy').flush(jornada({}));
+    await fixture.whenStable();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('k-button button')!
+      .click();
+    http
+      .expectOne('/api/v1/checadas')
+      .flush(
+        { codigo: 'SECUENCIA_INVALIDA', mensaje: 'No puedes registrar SALIDA sin una ENTRADA.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    http.expectOne('/api/v1/checadas/hoy').flush(jornada({}));
+    await fixture.whenStable();
+    expect(error).toHaveBeenCalledWith(
+      'No puedes registrar SALIDA sin una ENTRADA.',
+      'No se registró',
+    );
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'k-button button',
+    )!;
+    expect(boton.disabled).toBe(false);
+    expect(boton.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('un doble clic envía una sola checada', async () => {
+    const { fixture, http } = crear();
+    http.expectOne('/api/v1/checadas/hoy').flush(jornada({}));
+    await fixture.whenStable();
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'k-button button',
+    )!;
+    boton.click();
+    boton.click();
+    http.expectOne('/api/v1/checadas');
+    http.verify({ ignoreCancelled: true });
   });
 });

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,7 +11,7 @@ import { apiErrorDe } from '../../core/http/error.interceptor';
 import { Checada, JornadaHoy, TipoChecada } from '../../core/models';
 import { ChecadasService } from '../../core/services/checadas.service';
 import { diaClaveMx, fechaHoraMx, fechaLargaMx, fechaMx, horaMx } from '../../core/utils/fechas-mx';
-import { agruparJornadas, formatoHHMM } from '../../core/utils/horas';
+import { formatoHHMM } from '../../core/utils/horas';
 import {
   KBadge,
   KButton,
@@ -58,47 +59,66 @@ export class Checar {
   private readonly ahoraMs = signal(Date.now());
 
   protected readonly reloj = computed(() => horaMx(this.ahoraMs(), true));
-  protected readonly fecha = computed(() => fechaLargaMx(this.ahoraMs()));
+  protected readonly fecha = computed(() => fechaLargaMx(this.minuto() * 60_000));
   protected readonly estado = computed(() => ESTADO_JORNADA[this.jornada()?.estado ?? 'fuera']);
 
-  /** Horas recalculadas cada segundo a partir de las checadas (la jornada abierta corre en vivo). */
+  /** Minuto actual del servidor: lo que no necesita el segundo se recalcula una vez por minuto. */
+  private readonly minuto = computed(() => Math.floor(this.ahoraMs() / 60_000));
+
+  /** ENTRADA de la jornada en curso (si la hay). */
+  private readonly entradaAbierta = computed(() => {
+    const j = this.jornada();
+    if (!j || j.estado === 'fuera') return null;
+    return [...j.checadas].reverse().find((c) => c.tipo === 'ENTRADA') ?? null;
+  });
+
+  /**
+   * Horas: parte de los minutos que calculó el servidor (`JornadaHoy`) y solo suma el tramo en curso
+   * desde la respuesta; la regla de negocio vive en el servidor.
+   */
   private readonly resumen = computed(() => {
     const j = this.jornada();
     if (!j) return null;
-    const jornadas = agruparJornadas(j.checadas, this.ahoraMs());
+    const enCurso = Math.max(0, (this.ahoraMs() - new Date(j.ahora).getTime()) / 60_000);
     return {
-      trabajados: jornadas.reduce((s, x) => s + x.minutosTrabajados, 0),
-      comida: jornadas.reduce((s, x) => s + x.minutosComida, 0),
-      abierta: jornadas.find((x) => x.abierta) ?? null,
+      trabajados: j.minutosTrabajados + (j.estado === 'en_jornada' ? enCurso : 0),
+      comida: j.minutosComida + (j.estado === 'en_comida' ? enCurso : 0),
     };
   });
 
   protected readonly etiquetaTrabajado = computed(() => {
-    const abierta = this.resumen()?.abierta;
-    return abierta && abierta.dia !== diaClaveMx(this.ahoraMs())
+    this.minuto();
+    const entrada = this.entradaAbierta();
+    return entrada && diaClaveMx(entrada.ts) !== diaClaveMx(this.ahoraMs())
       ? 'Jornada abierta'
       : 'Trabajado hoy';
   });
   protected readonly trabajado = computed(() => formatoHHMM(this.resumen()?.trabajados ?? 0));
   protected readonly comida = computed(() => formatoHHMM(this.resumen()?.comida ?? 0));
   protected readonly detalleComida = computed(() =>
-    this.resumen()?.comida ? 'No cuenta como trabajo' : 'Sin comida',
+    this.jornada()?.minutosComida || this.jornada()?.estado === 'en_comida'
+      ? 'No cuenta como trabajo'
+      : 'Sin comida',
   );
   protected readonly entrada = computed(() => {
-    const abierta = this.resumen()?.abierta;
-    const primera = abierta?.checadas[0] ?? this.jornada()?.checadas[0];
+    const primera =
+      this.entradaAbierta() ??
+      [...(this.jornada()?.checadas ?? [])].reverse().find((c) => c.tipo === 'ENTRADA');
     return primera ? horaMx(primera.ts) : '—';
   });
 
-  /** Jornada abierta desde otro día o por más de 12 h: se avisa para corregirla. */
+  /** Jornada abierta por más de 12 h: se avisa para corregirla (texto estable: no se re-anuncia cada hora). */
   protected readonly alertaJornada = computed(() => {
-    const abierta = this.resumen()?.abierta;
-    if (!abierta) return null;
-    const inicio = new Date(abierta.checadas[0].ts).getTime();
-    const horas = (this.ahoraMs() - inicio) / 3_600_000;
-    if (horas < HORAS_JORNADA_LARGA) return null;
-    return `Tu jornada sigue abierta desde el ${fechaMx(inicio)} a las ${horaMx(inicio)} (${Math.floor(horas)} h). Registra tu salida o pide una corrección.`;
+    const minuto = this.minuto();
+    const entrada = this.entradaAbierta();
+    if (!entrada) return null;
+    const inicio = new Date(entrada.ts).getTime();
+    if (minuto * 60_000 - inicio < HORAS_JORNADA_LARGA * 3_600_000) return null;
+    return `Tu jornada sigue abierta desde el ${fechaMx(inicio)} a las ${horaMx(inicio)}. Registra tu salida o pide una corrección.`;
   });
+
+  protected readonly horaAccesible = computed(() => horaMx(this.minuto() * 60_000));
+  protected readonly horaIso = computed(() => new Date(this.minuto() * 60_000).toISOString());
 
   protected readonly items = computed<KTimelineItem[]>(() => {
     const lista = this.jornada()?.checadas ?? [];
@@ -118,16 +138,24 @@ export class Checar {
   });
 
   constructor() {
-    const intervalo = setInterval(() => this.ahoraMs.set(Date.now() + this.desfase), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(intervalo));
+    // Tic alineado al cambio de segundo del servidor (setTimeout encadenado, sin deriva).
+    let temporizador: ReturnType<typeof setTimeout>;
+    const tic = () => {
+      const ahora = Date.now() + this.desfase;
+      this.ahoraMs.set(ahora);
+      temporizador = setTimeout(tic, 1000 - (ahora % 1000) + 5);
+    };
+    tic();
+    inject(DestroyRef).onDestroy(() => clearTimeout(temporizador));
     this.cargar();
   }
 
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set(false);
+    const enviado = Date.now();
     this.checadas.hoy().subscribe({
-      next: (j) => this.aplicar(j),
+      next: (j) => this.aplicar(j, enviado),
       error: () => {
         this.error.set(true);
         this.cargando.set(false);
@@ -144,9 +172,10 @@ export class Checar {
         this.recargarTras();
       },
       error: (e: unknown) => {
-        const api = apiErrorDe(e);
-        // 409 de secuencia (u otro 4xx de negocio): el interceptor no avisa; lo hace la pantalla.
-        if (api && api.codigo !== 'ERROR') this.toast.error(api.mensaje, 'No se registró');
+        // Solo errores de negocio (409 secuencia, 422): 401/403/5xx ya los avisa el interceptor.
+        if (e instanceof HttpErrorResponse && (e.status === 409 || e.status === 422)) {
+          this.toast.error(apiErrorDe(e)?.mensaje ?? 'No se pudo registrar.', 'No se registró');
+        }
         this.recargarTras();
       },
     });
@@ -159,17 +188,20 @@ export class Checar {
   }
 
   private recargarTras(): void {
+    const enviado = Date.now();
     this.checadas.hoy().subscribe({
       next: (j) => {
-        this.aplicar(j);
+        this.aplicar(j, enviado);
         this.enviando.set(null);
       },
       error: () => this.enviando.set(null),
     });
   }
 
-  private aplicar(j: JornadaHoy): void {
-    this.desfase = new Date(j.ahora).getTime() - Date.now();
+  private aplicar(j: JornadaHoy, enviado: number): void {
+    // Desfase con el servidor compensando la mitad del viaje de ida y vuelta.
+    const recibido = Date.now();
+    this.desfase = new Date(j.ahora).getTime() + (recibido - enviado) / 2 - recibido;
     this.ahoraMs.set(Date.now() + this.desfase);
     this.jornada.set(j);
     this.cargando.set(false);

@@ -12,7 +12,9 @@
         >
           {{ reloj() }}
         </p>
-        <p class="sr-only">Hora del servidor: {{ reloj() }}</p>
+        <p class="sr-only">
+          Hora del servidor: <time [attr.datetime]="horaIso()">{{ horaAccesible() }}</time>
+        </p>
         <p class="text-xs text-muted">Hora del servidor · Ciudad de México</p>
       </div>
 
@@ -57,15 +59,17 @@
     </div>
   </k-card>
 
-  @if (alertaJornada(); as alerta) {
-    <p
-      class="flex items-start gap-2 rounded-k border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-fg"
-      role="status"
-    >
-      <k-icon name="alert-triangle" [size]="18" class="mt-0.5 shrink-0 text-warning" />
-      {{ alerta }}
-    </p>
-  }
+  <!-- Región viva siempre montada: el aviso se anuncia al aparecer. -->
+  <div role="status" class="contents">
+    @if (alertaJornada(); as alerta) {
+      <p
+        class="flex items-start gap-2 rounded-k border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-fg"
+      >
+        <k-icon name="alert-triangle" [size]="18" class="mt-0.5 shrink-0 text-warning" />
+        {{ alerta }}
+      </p>
+    }
+  </div>
 
   <!-- Horas -->
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">

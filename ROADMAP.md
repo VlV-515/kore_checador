@@ -15,7 +15,7 @@ Demo: https://vlv-515.github.io/kore_checador/
 | 5 | Personas y áreas | KE20-9488 | Aprobada (auto) | `entrega-4..entrega-5` | `entrega-5` |
 | 6 | Solicitudes admin, registros y export | KE20-9489 | Aprobada (auto) | `entrega-5..entrega-6` | `entrega-6` |
 | 7 | Bitácora y configuración | KE20-9490 | Aprobada (auto) | `entrega-6..entrega-7` | `entrega-7` |
-| 8 | Demo final | KE20-9491 | Pendiente | — | — |
+| 8 | Demo final | KE20-9491 | Aprobada (auto) | `entrega-7..entrega-8` | `entrega-8` |
 
 ## Checklist
 
@@ -27,6 +27,6 @@ Demo: https://vlv-515.github.io/kore_checador/
 - [x] Entrega 5 — KE20-9488 · Personas y áreas
 - [x] Entrega 6 — KE20-9489 · Solicitudes admin, registros y export
 - [x] Entrega 7 — KE20-9490 · Bitácora y configuración
-- [ ] Entrega 8 — KE20-9491 · Demo final
+- [x] Entrega 8 — KE20-9491 · Demo final
 
 Detalle de cada entrega: `docs/entregas/entrega-N.md`.

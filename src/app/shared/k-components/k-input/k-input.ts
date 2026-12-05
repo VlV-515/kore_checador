@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { ControlValueAccessor, NgControl, Validators } from '@angular/forms';
 import { KIcon } from '../k-icon/k-icon';
 import { KIconName } from '../k-icon/k-icons';
 import { idUnico, primerError } from '../k-errores';
@@ -75,8 +75,7 @@ export class KInput implements ControlValueAccessor, OnInit {
   });
   protected readonly requerido = computed(() => {
     this.versionControl();
-    const ctrl = this.ngControl?.control;
-    return !!ctrl?.validator?.({ value: null } as never)?.['required'];
+    return !!this.ngControl?.control?.hasValidator(Validators.required);
   });
   protected readonly describedBy = computed(() => {
     if (this.mensajeError() && !this.hideError()) return this.idError;

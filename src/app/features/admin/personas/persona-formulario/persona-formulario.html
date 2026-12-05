@@ -1,0 +1,45 @@
+<k-drawer
+  [(abierto)]="abierto"
+  [titulo]="editando() ? 'Editar persona' : 'Invitar persona'"
+  [descripcion]="
+    editando()
+      ? 'Cambia su rol o su área. Queda registrado en la bitácora.'
+      : 'Le enviaremos un enlace de un solo uso (72 h) para activar su cuenta.'
+  "
+>
+  <form
+    id="form-persona"
+    class="flex flex-col gap-4"
+    [formGroup]="formulario"
+    (ngSubmit)="guardar()"
+    novalidate
+  >
+    <k-input label="Nombre completo" formControlName="nombre" autocomplete="off" />
+    <k-input
+      label="Correo"
+      type="email"
+      formControlName="correo"
+      [hint]="editando() ? '' : 'Usa un correo de la empresa.'"
+    />
+    <k-select
+      label="Rol"
+      [options]="roles"
+      formControlName="rol"
+      [hint]="esYo() ? 'No puedes cambiar tu propio rol.' : ''"
+    />
+    <k-select
+      label="Área"
+      [options]="opcionesArea()"
+      formControlName="areaId"
+      placeholder="Elige el área"
+    />
+  </form>
+  <k-button kDrawerAcciones label="Cancelar" color="secondary" (onClick)="abierto.set(false)" />
+  <k-button
+    kDrawerAcciones
+    [label]="editando() ? 'Guardar cambios' : 'Enviar invitación'"
+    [icon]="editando() ? 'check' : 'send'"
+    [loading]="enviando()"
+    (onClick)="guardar()"
+  />
+</k-drawer>

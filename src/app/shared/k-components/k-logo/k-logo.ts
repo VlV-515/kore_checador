@@ -17,8 +17,9 @@ const LOGOS: Record<KLogoVariante, { src: string; proporcion: number }> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'inline-block shrink-0',
-    role: 'img',
-    '[attr.aria-label]': 'etiqueta()',
+    '[attr.role]': "etiqueta() ? 'img' : null",
+    '[attr.aria-label]': 'etiqueta() || null',
+    '[attr.aria-hidden]': "etiqueta() ? null : 'true'",
     '[style.height.px]': 'alto()',
     '[style.width.px]': 'ancho()',
   },

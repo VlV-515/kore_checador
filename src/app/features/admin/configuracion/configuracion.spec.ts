@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Configuracion } from '../../../core/models';
+import { ToastService } from '../../../shared/k-components';
 import { ConfiguracionPagina } from './configuracion';
 
 const config: Configuracion = {
@@ -77,5 +78,32 @@ describe('ConfiguracionPagina', () => {
       );
     await fixture.whenStable();
     expect(el.textContent).toContain('Un número entero entre 2 y 10');
+  });
+
+  it('guardar sin cambios avisa y no llama a la API; descartar regresa a lo guardado', async () => {
+    const { fixture, http, el, campo, escribir, guardar } = await crear();
+    const info = vi.spyOn(TestBed.inject(ToastService), 'info');
+    await guardar();
+    http.expectNone((r) => r.method === 'PUT');
+    expect(info).toHaveBeenCalledWith('No hay cambios que guardar.');
+    await escribir(campo('Límite semanal'), '30');
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Descartar'))!.click();
+    await fixture.whenStable();
+    expect(campo('Límite semanal').value).toBe('46');
+  });
+
+  it('muestra el error de carga con reintento', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(ConfiguracionPagina);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/configuracion').flush(null, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('No pudimos cargar la configuración.');
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Intentar'))!.click();
+    http.expectOne('/api/v1/configuracion').flush(config);
   });
 });

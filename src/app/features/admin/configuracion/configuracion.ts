@@ -103,12 +103,16 @@ export class ConfiguracionPagina {
       return;
     }
     this.guardando.set(true);
+    const datos = this.formulario.getRawValue();
+    // Bloqueado mientras guarda: lo escrito durante la petición se perdería al aplicar la respuesta.
+    this.formulario.disable({ emitEvent: false });
     this.servicio
-      .guardar(this.formulario.getRawValue())
+      .guardar(datos)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (c) => {
           this.guardando.set(false);
+          this.formulario.enable({ emitEvent: false });
           this.aplicar(c);
           this.toast.exito(
             'El tablero y Mi registro ya usan los valores nuevos. El cambio quedó en la bitácora.',
@@ -117,6 +121,7 @@ export class ConfiguracionPagina {
         },
         error: (e: unknown) => {
           this.guardando.set(false);
+          this.formulario.enable({ emitEvent: false });
           if (esFallaTransitoria(e)) return;
           const api = apiErrorDe(e);
           if (!aplicarErroresServidor(this.formulario, api?.detalles)) {

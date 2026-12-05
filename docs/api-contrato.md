@@ -473,6 +473,35 @@ Solo para `admin` (403 `SIN_PERMISO` para empleados).
     registra nada.
 - **Errores:** 422 `VALIDACION` con `detalles` por campo.
 
+## Slack (Entrega 8)
+
+### `POST /api/v1/slack/comandos` — comando `/checar`
+
+- **Rol:** cualquier persona activa con sesión. En la Fase 2 lo llama la app de Slack: el servidor verifica la firma
+  de Slack y resuelve la persona por el usuario de Slack vinculado; en el mock la sesión hace de ese vínculo.
+- **Request:** `ComandoSlackRequest` `{ "texto": "/checar entrada" }` (1 a 200 caracteres; mayúsculas y espacios
+  extra se ignoran).
+- **Comandos:** `/checar entrada`, `/checar salida`, `/checar comida` (inicio o fin según el estado actual),
+  `/checar estado`. `/checar` solo responde el estado más la ayuda.
+- **Response 200:** siempre 200 con un mensaje efímero (solo lo ve quien escribió), como lo espera Slack:
+  ```json
+  {
+    "tipo": "ok",
+    "texto": "Entrada registrada a las 08:26. Hoy llevas 0 min.",
+    "ts": "2026-12-05T14:26:03.000Z",
+    "estado": "en_jornada",
+    "checada": { "id": "chk-…", "tipo": "ENTRADA", "origen": "slack", "...": "Checada completa" }
+  }
+  ```
+  - `tipo`: `ok` (registró una checada; trae `checada`), `info` (estado) o `error` (comando desconocido u opción
+    inválida, con la ayuda; o secuencia inválida, con el mismo mensaje del 409 de `POST /checadas`).
+  - `estado`: `EstadoJornada` después del comando.
+- **Errores:** 401 sin sesión; 422 `VALIDACION` si `texto` falta, está vacío o pasa de 200 caracteres.
+- **Reglas:** registra con `origen: "slack"` y las mismas reglas que `POST /checadas` (hora, IP y user-agent del
+  servidor, secuencia válida, hash encadenado, bitácora `checada.registrada`), serializado por persona con la web.
+
+---
+
 ## Solo demo (no implementar en la Fase 2)
 
 ### `GET /api/v1/demo/correos`
@@ -488,3 +517,10 @@ Solo para `admin` (403 `SIN_PERMISO` para empleados).
 - **Response 200:** `AlteracionDemo` `{ checadaId, personaId, nombre, tsAntes, tsDespues }`. 404 si `checadaId` no
   existe; 409 `SIN_CHECADAS` si no hay checadas que alterar. Los endpoints `/demo/*` solo existen con
   `environment.demo`.
+
+### Barra de demo (sin endpoint propio)
+
+- **Cambiar de usuario:** cierra la sesión local y llama a `POST /auth/login` con el usuario demo elegido.
+- **Reiniciar demo:** recarga la app; la base en memoria se vuelve a sembrar (no hay endpoint de reset).
+- **Abrir chat:** usa `POST /slack/comandos`. **Correo demo:** `GET /demo/correos`. **Alterar una checada:**
+  `POST /demo/checadas/alterar`.

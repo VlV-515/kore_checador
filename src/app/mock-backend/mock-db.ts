@@ -1,6 +1,7 @@
 import {
   Area,
   Bitacora,
+  Checada,
   CorreoSimulado,
   EntidadBitacora,
   Invitacion,
@@ -36,6 +37,8 @@ export interface EstadoDb {
   tokens: TokenDb[];
   correos: CorreoSimulado[];
   bitacora: Bitacora[];
+  /** Append-only, en orden de inserción (la cadena de hash es por persona). */
+  checadas: Checada[];
 }
 
 /**
@@ -77,6 +80,14 @@ export class MockDb {
   }
   get bitacora(): Bitacora[] {
     return this.estado.bitacora;
+  }
+  get checadas(): Checada[] {
+    return this.estado.checadas;
+  }
+
+  /** Checadas de una persona en orden de inserción (orden de la cadena). */
+  checadasDe(personaId: string): Checada[] {
+    return this.estado.checadas.filter((c) => c.personaId === personaId);
   }
 
   /** Id nuevo con prefijo (`per-…`, `bit-…`). */

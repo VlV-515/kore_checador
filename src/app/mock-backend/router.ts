@@ -1,6 +1,7 @@
 import { ApiFalla } from './api-falla';
 import { Handler } from './contexto';
 import { rutasAuth } from './handlers/auth.handler';
+import { rutasChecadas } from './handlers/checadas.handler';
 import { rutasDemo } from './handlers/demo.handler';
 import { rutasSalud } from './handlers/salud.handler';
 
@@ -12,7 +13,7 @@ export interface Ruta {
 }
 
 /** Tabla de rutas del backend simulado (un bloque por handler/recurso). */
-export const RUTAS: Ruta[] = [...rutasSalud, ...rutasAuth, ...rutasDemo];
+export const RUTAS: Ruta[] = [...rutasSalud, ...rutasAuth, ...rutasChecadas, ...rutasDemo];
 
 export interface Coincidencia {
   ruta: Ruta;

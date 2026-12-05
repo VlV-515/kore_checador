@@ -4,6 +4,7 @@ import { Area, CorreoSimulado, Invitacion, Rol } from '../core/models';
 import type { EstadoDb, PersonaDb, TokenDb } from './mock-db';
 import { correoInvitacion } from './correos';
 import { crearPrng, tokenSemilla } from './prng';
+import { generarChecadas } from './semilla-checadas';
 
 /** Semilla fija del PRNG: todos los que abren el demo ven los mismos datos. */
 export const SEMILLA = 2027;
@@ -104,5 +105,6 @@ export async function generarSemilla(ahora: Date): Promise<EstadoDb> {
     tokens,
     correos,
     bitacora: [],
+    checadas: await generarChecadas(personas, ahora, crearPrng(SEMILLA + 1)),
   };
 }

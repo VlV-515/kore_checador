@@ -42,8 +42,17 @@ export const CARTA_HORIZONTAL = { ancho: 792, alto: 612 };
 const WIN_ANSI: Record<string, number> = {
   '€': 0x80,
   '‚': 0x82,
+  ƒ: 0x83,
   '„': 0x84,
   '…': 0x85,
+  '†': 0x86,
+  '‡': 0x87,
+  ˆ: 0x88,
+  '‰': 0x89,
+  Š: 0x8a,
+  '‹': 0x8b,
+  Œ: 0x8c,
+  Ž: 0x8e,
   '‘': 0x91,
   '’': 0x92,
   '“': 0x93,
@@ -51,6 +60,13 @@ const WIN_ANSI: Record<string, number> = {
   '•': 0x95,
   '–': 0x96,
   '—': 0x97,
+  '˜': 0x98,
+  '™': 0x99,
+  š: 0x9a,
+  '›': 0x9b,
+  œ: 0x9c,
+  ž: 0x9e,
+  Ÿ: 0x9f,
 };
 
 function codigoWinAnsi(caracter: string): number {
@@ -145,7 +161,8 @@ export function generarPdf(
   objetos[raiz - 1] =
     `<< /Type /Pages /Kids [${hojas.map((h) => `${h} 0 R`).join(' ')}] /Count ${hojas.length} >>`;
 
-  let salida = '%PDF-1.4\n';
+  // La segunda línea (bytes > 127) avisa a lectores y transferencias que el archivo es binario.
+  let salida = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
   const desplazamientos: number[] = [];
   objetos.forEach((cuerpo, i) => {
     desplazamientos.push(salida.length);

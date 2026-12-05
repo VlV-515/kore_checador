@@ -10,15 +10,33 @@
     <k-card [loading]="true"
       ><p class="py-6 text-center text-sm text-muted">Validando invitación…</p></k-card
     >
-  } @else if (errorToken(); as mensaje) {
+  } @else if (errorToken(); as error) {
     <k-card>
       <div class="flex flex-col items-center gap-3 py-6 text-center" role="alert">
         <k-icon name="x-circle" [size]="36" class="text-danger" />
-        <p class="font-medium text-fg">{{ mensaje }}</p>
-        <p class="text-sm text-muted">
-          Pide a tu administración que te envíe una invitación nueva.
-        </p>
-        <a routerLink="/login" class="text-sm">Ir a iniciar sesión</a>
+        <p class="font-medium text-fg">{{ error.mensaje }}</p>
+        @switch (error.codigo) {
+          @case ('RED') {
+            <k-button
+              label="Intentar de nuevo"
+              color="secondary"
+              icon="refresh"
+              (onClick)="cargar()"
+            />
+          }
+          @case ('TOKEN_USADO') {
+            <p class="text-sm text-muted">
+              Si ya activaste tu cuenta, inicia sesión con tu contraseña.
+            </p>
+            <a routerLink="/login" class="text-sm">Ir a iniciar sesión</a>
+          }
+          @default {
+            <p class="text-sm text-muted">
+              Pide a la administración de tu empresa que te envíe una invitación nueva.
+            </p>
+            <a routerLink="/login" class="text-sm">Ir a iniciar sesión</a>
+          }
+        }
       </div>
     </k-card>
   } @else if (invitacion(); as inv) {

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { apiErrorDe } from '../../../core/http/error.interceptor';
+import { apiErrorDe, esFallaTransitoria } from '../../../core/http/error.interceptor';
+import { ApiError } from '../../../core/models';
 import { KButton, KCard, KIcon, KInput, ToastService } from '../../../shared/k-components';
 import { MIN_CONTRASENA, contrasenasCoinciden } from '../../../shared/validators/contrasenas';
 import { aplicarErroresServidor } from '../../../shared/validators/errores-servidor';
@@ -23,7 +24,7 @@ export class Restablecer implements OnInit {
 
   protected readonly minimo = MIN_CONTRASENA;
   protected readonly cargando = signal(true);
-  protected readonly errorToken = signal<string | null>(null);
+  protected readonly errorToken = signal<ApiError | null>(null);
   protected readonly enviando = signal(false);
   protected readonly formulario = inject(NonNullableFormBuilder).group(
     {
@@ -34,10 +35,20 @@ export class Restablecer implements OnInit {
   );
 
   ngOnInit(): void {
+    this.cargar();
+  }
+
+  protected cargar(): void {
+    this.cargando.set(true);
+    this.errorToken.set(null);
     this.auth.verRecuperacion(this.token()).subscribe({
       next: () => this.cargando.set(false),
       error: (e: unknown) => {
-        this.errorToken.set(apiErrorDe(e)?.mensaje ?? 'El enlace no es válido.');
+        this.errorToken.set(
+          esFallaTransitoria(e)
+            ? { codigo: 'RED', mensaje: 'No pudimos validar el enlace.' }
+            : (apiErrorDe(e) ?? { codigo: 'TOKEN_INVALIDO', mensaje: 'El enlace no es válido.' }),
+        );
         this.cargando.set(false);
       },
     });
@@ -59,9 +70,13 @@ export class Restablecer implements OnInit {
       },
       error: (e: unknown) => {
         this.enviando.set(false);
+        if (esFallaTransitoria(e)) return;
         const error = apiErrorDe(e);
         if (error?.detalles) aplicarErroresServidor(this.formulario, error.detalles);
-        else this.errorToken.set(error?.mensaje ?? 'No se pudo restablecer la contraseña.');
+        else
+          this.errorToken.set(
+            error ?? { codigo: 'ERROR', mensaje: 'No se pudo restablecer la contraseña.' },
+          );
       },
     });
   }

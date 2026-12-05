@@ -72,7 +72,7 @@ export class BarraDemo {
   private entrarComo(indice: 0 | 1): void {
     const usuario = USUARIOS_DEMO[indice];
     this.chatAbierto.set(false);
-    if (this.auth.autenticado()) this.auth.cerrarSesionLocal();
+    // login() reemplaza la sesión al responder; si falla, la sesión actual sigue intacta.
     this.auth.login({ correo: usuario.correo, contrasena: usuario.contrasena }).subscribe({
       next: () => {
         void this.router.navigateByUrl(this.auth.rutaInicio());

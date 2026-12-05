@@ -7,7 +7,9 @@ import {
   effect,
   inject,
   model,
+  computed,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
@@ -62,10 +64,19 @@ export class SlackChat {
   protected readonly texto = new FormControl('', { nonNullable: true });
   private secuencia = 0;
 
+  private readonly personaId = computed(() => this.auth.persona()?.id ?? null);
+
   constructor() {
     // Al abrir, el foco va al campo de comando (el modal enfoca primero el botón de cerrar).
+    effect((alLimpiar) => {
+      if (!this.abierto()) return;
+      const id = setTimeout(() => this.enfocarCampo());
+      alLimpiar(() => clearTimeout(id));
+    });
+    // Las respuestas son efímeras: al cambiar de cuenta (o cerrar sesión) no se muestran a otra persona.
     effect(() => {
-      if (this.abierto()) setTimeout(() => this.enfocarCampo());
+      this.personaId();
+      untracked(() => this.mensajes.set([]));
     });
   }
 
@@ -110,8 +121,6 @@ export class SlackChat {
       () => {
         const el = this.lista()?.nativeElement;
         if (el) el.scrollTop = el.scrollHeight;
-        // El foco vuelve al campo para seguir escribiendo comandos.
-        this.enfocarCampo();
       },
       { injector: this.injector },
     );

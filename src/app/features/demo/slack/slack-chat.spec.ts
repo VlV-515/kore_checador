@@ -35,4 +35,34 @@ describe('SlackChat', () => {
     expect(registro.textContent).toContain('Entrada registrada a las 09:00');
     expect(registro.textContent).toContain('Kore bot');
   });
+
+  it('borra la conversación al cambiar de cuenta (las respuestas son solo de quien escribió)', async () => {
+    const persona = signal<{ id: string; nombre: string } | null>({ id: 'p-001', nombre: 'Admin' });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { persona } },
+      ],
+    });
+    const fixture = TestBed.createComponent(SlackChat);
+    fixture.componentRef.setInput('abierto', true);
+    await fixture.whenStable();
+    [...document.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === '/checar estado')!
+      .click();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/slack/comandos')
+      .flush({
+        tipo: 'info',
+        texto: 'Estás fuera.',
+        ts: '2026-12-05T15:00:00.000Z',
+        estado: 'fuera',
+      });
+    await fixture.whenStable();
+    expect(document.querySelector('[role=log]')!.textContent).toContain('Estás fuera.');
+    persona.set({ id: 'p-003', nombre: 'Ana' });
+    await fixture.whenStable();
+    expect(document.querySelector('[role=log]')!.textContent).not.toContain('Estás fuera.');
+  });
 });

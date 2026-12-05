@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Persona } from '../../../core/models';
 import { ToastService } from '../../../shared/k-components';
+import { USUARIOS_DEMO } from '../usuarios-demo';
 import { BarraDemo } from './barra-demo';
 
 const admin = { id: 'p-001', rol: 'admin', correo: 'admin@demo.kore.test' } as Persona;
@@ -56,13 +57,13 @@ describe('BarraDemo', () => {
     expect(el.textContent).toContain('Abrir chat');
   });
 
-  it('cambiar de usuario cierra la sesión local y entra con la cuenta demo', () => {
+  it('cambiar de usuario entra con la cuenta demo sin cerrar antes la sesión actual', () => {
     const { auth, elegir } = crear(admin);
     elegir('empleado');
-    expect(auth.cerrarSesionLocal).toHaveBeenCalled();
+    expect(auth.cerrarSesionLocal).not.toHaveBeenCalled();
     expect(auth.login).toHaveBeenCalledWith({
-      correo: 'empleado@demo.kore.test',
-      contrasena: 'KoreDemo2027',
+      correo: USUARIOS_DEMO[1].correo,
+      contrasena: USUARIOS_DEMO[1].contrasena,
     });
   });
 

@@ -14,17 +14,22 @@ describe('BandejaCorreo', () => {
     fixture.componentInstance.abrir();
     TestBed.inject(HttpTestingController)
       .expectOne('/api/v1/demo/correos')
-      .flush([
-        {
-          id: 'c1',
-          tipo: 'invitacion',
-          para: 'l@demo.kore.test',
-          asunto: 'Te invitaron a Kore Checador',
-          cuerpo: 'Hola',
-          enlace: '/activar/x',
-          enviadoEn: '2026-12-04T15:00:00.000Z',
-        },
-      ]);
+      .flush({
+        items: [
+          {
+            id: 'c1',
+            tipo: 'invitacion',
+            para: 'l@demo.kore.test',
+            asunto: 'Te invitaron a Kore Checador',
+            cuerpo: 'Hola',
+            enlace: '/activar/x',
+            enviadoEn: '2026-12-04T15:00:00.000Z',
+          },
+        ],
+        total: 1,
+        pagina: 1,
+        tamanoPagina: 1,
+      });
     await fixture.whenStable();
     expect(document.body.textContent).toContain('Te invitaron a Kore Checador');
   });

@@ -25,6 +25,8 @@ export interface TokenDb {
   creadoEn: string;
   expiraEn: string;
   usadoEn?: string;
+  /** Un enlace más reciente del mismo tipo lo dejó sin efecto. */
+  reemplazadoEn?: string;
 }
 
 export interface EstadoDb {

@@ -26,11 +26,17 @@ function texto(valor: unknown): string {
   return typeof valor === 'string' ? valor.trim() : '';
 }
 
-function validarContrasena(contrasena: string): void {
-  if (contrasena.length < MIN_CONTRASENA) {
-    throw new ApiFalla(422, 'VALIDACION', 'La contraseña no cumple los requisitos.', {
-      contrasena: `Mínimo ${MIN_CONTRASENA} caracteres`,
-    });
+/** Errores de la contraseña (vacío si es válida). */
+function erroresContrasena(contrasena: string): Record<string, string> {
+  return contrasena.length < MIN_CONTRASENA
+    ? { contrasena: `Mínimo ${MIN_CONTRASENA} caracteres` }
+    : {};
+}
+
+/** Un solo 422 con todos los campos inválidos. */
+function validar(detalles: Record<string, string>): void {
+  if (Object.keys(detalles).length) {
+    throw new ApiFalla(422, 'VALIDACION', 'Revisa los campos marcados.', detalles);
   }
 }
 
@@ -53,12 +59,27 @@ function tokenVigente(valor: string, tipo: TokenDb['tipo']): TokenDb {
         };
   if (!registro) throw new ApiFalla(404, 'TOKEN_INVALIDO', `${textos.el} no es ${textos.valido}.`);
   if (registro.usadoEn) throw new ApiFalla(409, 'TOKEN_USADO', `${textos.este} ya se usó.`);
+  if (registro.reemplazadoEn) {
+    throw new ApiFalla(
+      409,
+      'TOKEN_REEMPLAZADO',
+      'Pediste un enlace más reciente; usa el último que te enviamos.',
+    );
+  }
+  const persona = db.personas.find((p) => p.id === registro.personaId);
   if (tipo === 'invitacion') {
     const invitacion = db.invitaciones.find((i) => i.id === registro.invitacionId);
-    if (invitacion?.estado === 'cancelada') {
+    // Una invitación solo sirve mientras la persona siga `invitado` (no si ya activó o se dio de baja).
+    if (invitacion?.estado === 'cancelada' || (persona && persona.estado === 'baja')) {
       throw new ApiFalla(409, 'TOKEN_CANCELADO', 'Esta invitación fue cancelada.');
     }
+    if (persona && persona.estado === 'activo') {
+      throw new ApiFalla(409, 'TOKEN_USADO', 'Esta invitación ya se usó.');
+    }
+  } else if (persona && persona.estado !== 'activo') {
+    throw new ApiFalla(404, 'TOKEN_INVALIDO', `${textos.el} no es ${textos.valido}.`);
   }
+  if (!persona) throw new ApiFalla(404, 'TOKEN_INVALIDO', `${textos.el} no es ${textos.valido}.`);
   if (new Date(registro.expiraEn).getTime() < Date.now()) {
     throw new ApiFalla(409, 'TOKEN_VENCIDO', `${textos.el} ${textos.vencido}`);
   }
@@ -70,7 +91,8 @@ async function login(ctx: ContextoPeticion) {
   const correo = texto(datos.correo).toLowerCase();
   const contrasena = typeof datos.contrasena === 'string' ? datos.contrasena : '';
   const persona = db.personas.find((p) => p.correo.toLowerCase() === correo);
-  const hash = persona ? await hashContrasena(persona.id, contrasena) : '';
+  // El hash se calcula siempre (aun sin persona) para no revelar por tiempo si el correo existe.
+  const hash = await hashContrasena(persona?.id ?? 'sin-persona', contrasena);
   // Mensaje genérico: no revela si el correo existe, si está de baja o si aún no activa su cuenta.
   if (!persona || persona.estado !== 'activo' || persona.hashContrasena !== hash) {
     if (persona) db.registrar(persona.id, 'login.fallido', 'sesion', persona.id);
@@ -108,17 +130,13 @@ async function activar(ctx: ContextoPeticion) {
   const datos = cuerpo<ActivarRequest>(ctx);
   const registro = tokenVigente(texto(datos.token), 'invitacion');
   const contrasena = typeof datos.contrasena === 'string' ? datos.contrasena : '';
-  validarContrasena(contrasena);
-  if (datos.aceptaAviso !== true || datos.aceptaAcuerdo !== true) {
-    throw new ApiFalla(422, 'VALIDACION', 'Debes aceptar el aviso y el acuerdo.', {
-      ...(datos.aceptaAviso !== true
-        ? { aceptaAviso: 'Debes aceptar el aviso de privacidad' }
-        : {}),
-      ...(datos.aceptaAcuerdo !== true
-        ? { aceptaAcuerdo: 'Debes aceptar el acuerdo de registro de jornada' }
-        : {}),
-    });
-  }
+  validar({
+    ...erroresContrasena(contrasena),
+    ...(datos.aceptaAviso !== true ? { aceptaAviso: 'Debes aceptar el aviso de privacidad' } : {}),
+    ...(datos.aceptaAcuerdo !== true
+      ? { aceptaAcuerdo: 'Debes aceptar el acuerdo de registro de jornada' }
+      : {}),
+  });
   const persona = db.personas.find((p) => p.id === registro.personaId);
   if (!persona) throw new ApiFalla(404, 'TOKEN_INVALIDO', 'La invitación no es válida.');
   const ahora = new Date().toISOString();
@@ -154,8 +172,11 @@ function recuperar(ctx: ContextoPeticion) {
     const token = tokenAleatorio();
     // Un enlace nuevo invalida los anteriores de esa persona.
     db.tokens
-      .filter((t) => t.tipo === 'recuperacion' && t.personaId === persona.id && !t.usadoEn)
-      .forEach((t) => (t.usadoEn = new Date(ahora).toISOString()));
+      .filter(
+        (t) =>
+          t.tipo === 'recuperacion' && t.personaId === persona.id && !t.usadoEn && !t.reemplazadoEn,
+      )
+      .forEach((t) => (t.reemplazadoEn = new Date(ahora).toISOString()));
     const registro: TokenDb = {
       token,
       tipo: 'recuperacion',
@@ -188,7 +209,7 @@ async function restablecer(ctx: ContextoPeticion) {
   const datos = cuerpo<RestablecerRequest>(ctx);
   const registro = tokenVigente(texto(datos.token), 'recuperacion');
   const contrasena = typeof datos.contrasena === 'string' ? datos.contrasena : '';
-  validarContrasena(contrasena);
+  validar(erroresContrasena(contrasena));
   const persona = db.personas.find((p) => p.id === registro.personaId);
   if (!persona || persona.estado !== 'activo') {
     throw new ApiFalla(404, 'TOKEN_INVALIDO', 'El enlace de recuperación no es válido.');

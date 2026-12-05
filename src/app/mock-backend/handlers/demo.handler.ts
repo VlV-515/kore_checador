@@ -1,3 +1,4 @@
+import type { CorreoSimulado, Lista } from '../../core/models';
 import { ok } from '../contexto';
 import { db } from '../mock-db';
 import type { Ruta } from '../router';
@@ -10,6 +11,15 @@ export const rutasDemo: Ruta[] = [
   {
     metodo: 'GET',
     patron: '/demo/correos',
-    handler: () => ok([...db.correos].sort((a, b) => b.enviadoEn.localeCompare(a.enviadoEn))),
+    handler: () => {
+      const items = [...db.correos].sort((a, b) => b.enviadoEn.localeCompare(a.enviadoEn));
+      const lista: Lista<CorreoSimulado> = {
+        items,
+        total: items.length,
+        pagina: 1,
+        tamanoPagina: items.length,
+      };
+      return ok(lista);
+    },
   },
 ];

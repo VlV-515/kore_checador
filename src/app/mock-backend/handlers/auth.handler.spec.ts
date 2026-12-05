@@ -1,7 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { CorreoSimulado, SesionResponse } from '../../core/models';
+import { CorreoSimulado, Lista, SesionResponse } from '../../core/models';
 import { mockBackendInterceptor } from '../mock-backend.interceptor';
 import { db } from '../mock-db';
 
@@ -15,6 +15,9 @@ describe('auth.handler', () => {
     http = TestBed.inject(HttpClient);
     await db.reiniciar();
   });
+
+  const correos = async () =>
+    (await firstValueFrom(http.get<Lista<CorreoSimulado>>('/api/v1/demo/correos'))).items;
 
   const login = (correo: string, contrasena: string) =>
     firstValueFrom(http.post<SesionResponse>('/api/v1/auth/login', { correo, contrasena }));
@@ -41,9 +44,9 @@ describe('auth.handler', () => {
   });
 
   it('activa una invitación una sola vez y rechaza la vencida', async () => {
-    const correos = await firstValueFrom(http.get<CorreoSimulado[]>('/api/v1/demo/correos'));
+    const bandeja = await correos();
     const tokenDe = (para: string) =>
-      correos.find((c) => c.para === para)!.enlace.replace('/activar/', '');
+      bandeja.find((c) => c.para === para)!.enlace.replace('/activar/', '');
     const vigente = tokenDe('lorena.ibanez@demo.kore.test');
     const cuerpo = {
       token: vigente,
@@ -68,8 +71,7 @@ describe('auth.handler', () => {
     await firstValueFrom(
       http.post('/api/v1/auth/recuperar', { correo: 'empleado@demo.kore.test' }),
     );
-    const correos = await firstValueFrom(http.get<CorreoSimulado[]>('/api/v1/demo/correos'));
-    const token = correos
+    const token = (await correos())
       .find((c) => c.tipo === 'recuperacion')!
       .enlace.replace('/restablecer/', '');
     await firstValueFrom(
@@ -80,6 +82,63 @@ describe('auth.handler', () => {
     ).rejects.toMatchObject({ status: 409 });
     const r = await login('empleado@demo.kore.test', 'OtraClave2027');
     expect(r.persona.correo).toBe('empleado@demo.kore.test');
+  });
+
+  it('recuperar responde 204 con un correo inexistente y no envía nada', async () => {
+    const antes = (await correos()).length;
+    await firstValueFrom(http.post('/api/v1/auth/recuperar', { correo: 'nadie@demo.kore.test' }));
+    expect((await correos()).length).toBe(antes);
+  });
+
+  it('un enlace de recuperación nuevo deja sin efecto el anterior', async () => {
+    const pedir = () =>
+      firstValueFrom(http.post('/api/v1/auth/recuperar', { correo: 'empleado@demo.kore.test' }));
+    await pedir();
+    const viejo = (await correos()).find((c) => c.tipo === 'recuperacion')!.enlace;
+    await pedir();
+    await expect(
+      firstValueFrom(http.get(`/api/v1/auth/recuperaciones/${viejo.replace('/restablecer/', '')}`)),
+    ).rejects.toMatchObject({ status: 409, error: { codigo: 'TOKEN_REEMPLAZADO' } });
+  });
+
+  it('cancela la invitación de una persona dada de baja', async () => {
+    const correo = (await correos()).find((c) => c.para === 'lorena.ibanez@demo.kore.test')!;
+    db.personas.find((p) => p.correo === correo.para)!.estado = 'baja';
+    await expect(
+      firstValueFrom(
+        http.get(`/api/v1/auth/invitaciones/${correo.enlace.replace('/activar/', '')}`),
+      ),
+    ).rejects.toMatchObject({ status: 409, error: { codigo: 'TOKEN_CANCELADO' } });
+  });
+
+  it('reporta todos los campos inválidos en un solo 422', async () => {
+    const token = (await correos())
+      .find((c) => c.para === 'lorena.ibanez@demo.kore.test')!
+      .enlace.replace('/activar/', '');
+    await expect(
+      firstValueFrom(
+        http.post('/api/v1/auth/activar', { token, contrasena: 'corta', aceptaAviso: true }),
+      ),
+    ).rejects.toMatchObject({
+      status: 422,
+      error: {
+        codigo: 'VALIDACION',
+        detalles: { contrasena: expect.any(String), aceptaAcuerdo: expect.any(String) },
+      },
+    });
+  });
+
+  it('rechaza un token de sesión alterado', async () => {
+    const { token } = await login('empleado@demo.kore.test', 'KoreDemo2027');
+    const [h, p, f] = token.split('.');
+    const payload = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))) as { rol: string };
+    payload.rol = 'admin';
+    const alterado = [h, btoa(JSON.stringify(payload)).replace(/=+$/, ''), f].join('.');
+    await expect(
+      firstValueFrom(
+        http.get('/api/v1/auth/yo', { headers: { Authorization: `Bearer ${alterado}` } }),
+      ),
+    ).rejects.toMatchObject({ status: 401 });
   });
 
   it('exige sesión en /auth/yo', async () => {

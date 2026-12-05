@@ -1,0 +1,105 @@
+<k-drawer
+  [(abierto)]="abierto"
+  [titulo]="pendiente() ? 'Revisar solicitud' : 'Detalle de la solicitud'"
+  [descripcion]="persona() ? persona()!.nombre + (areaNombre() ? ' · ' + areaNombre() : '') : ''"
+>
+  @if (solicitud(); as s) {
+    <div class="flex flex-col gap-5">
+      <section class="flex flex-col gap-2" aria-labelledby="rs-propuesta">
+        <h3 id="rs-propuesta" class="text-xs font-medium tracking-wide text-muted uppercase">
+          Propuesta
+        </h3>
+        <div class="flex flex-wrap items-center gap-2">
+          @if (tipo(); as t) {
+            <k-badge [label]="t.label" [tono]="t.tono" [icon]="t.icon" />
+          }
+          @if (estado(); as e) {
+            <k-badge [label]="e.label" [tono]="e.tono" [icon]="e.icon" />
+          }
+        </div>
+        <p class="text-lg font-semibold text-fg tabular-nums">{{ fechaHoraMx(s.ts) }}</p>
+        <p class="text-xs text-muted">Hora de México · enviada el {{ fechaHoraMx(s.creadaEn) }}</p>
+      </section>
+
+      <section class="flex flex-col gap-2" aria-labelledby="rs-original">
+        <h3 id="rs-original" class="text-xs font-medium tracking-wide text-muted uppercase">
+          Checada original
+        </h3>
+        @if (!s.checadaId) {
+          <p class="text-sm text-fg">
+            Ninguna: es una checada faltante. Al aprobarla se agrega sin reemplazar otra.
+          </p>
+        } @else if (cargandoOriginal()) {
+          <p class="text-sm text-muted" role="status">Cargando la checada original…</p>
+        } @else if (original(); as o) {
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt class="text-muted">Hora</dt>
+            <dd class="text-fg tabular-nums">{{ fechaHoraMx(o.ts) }}</dd>
+            <dt class="text-muted">Origen</dt>
+            <dd class="text-fg">{{ origenes[o.origen] }}</dd>
+            <dt class="text-muted">IP</dt>
+            <dd class="font-mono text-fg">{{ o.ip }}</dd>
+          </dl>
+          <p class="text-xs text-muted">
+            Se conserva sin cambios; si apruebas, la corrección la reemplaza en las horas.
+          </p>
+        } @else {
+          <p class="text-sm text-warning" role="status">No pudimos cargar la checada original.</p>
+        }
+      </section>
+
+      <section class="flex flex-col gap-2" aria-labelledby="rs-motivo">
+        <h3 id="rs-motivo" class="text-xs font-medium tracking-wide text-muted uppercase">
+          Motivo
+        </h3>
+        <p class="text-sm whitespace-pre-line text-fg">{{ s.motivo }}</p>
+      </section>
+
+      @if (pendiente()) {
+        <k-input
+          label="Comentario"
+          type="textarea"
+          [rows]="3"
+          [formControl]="comentario"
+          [hint]="
+            'Opcional al aprobar; obligatorio al rechazar (mínimo ' + minimo + ' caracteres).'
+          "
+          placeholder="Ej. Coincide con la junta registrada en el calendario"
+        />
+      } @else {
+        <section class="flex flex-col gap-2" aria-labelledby="rs-resolucion">
+          <h3 id="rs-resolucion" class="text-xs font-medium tracking-wide text-muted uppercase">
+            Resolución
+          </h3>
+          @if (s.resueltaEn) {
+            <p class="text-sm text-fg">{{ fechaHoraMx(s.resueltaEn) }}</p>
+          }
+          <p class="text-sm whitespace-pre-line text-fg">{{ s.comentario || 'Sin comentario.' }}</p>
+        </section>
+      }
+    </div>
+  }
+  @if (pendiente()) {
+    <k-button
+      kDrawerAcciones
+      label="Rechazar"
+      color="warn"
+      icon="x"
+      [loading]="enviando() === 'rechazar'"
+      (onClick)="rechazar()"
+    />
+  }
+  @if (pendiente()) {
+    <k-button
+      kDrawerAcciones
+      label="Aprobar"
+      color="green"
+      icon="check"
+      [loading]="enviando() === 'aprobar'"
+      (onClick)="aprobar()"
+    />
+  }
+  @if (!pendiente()) {
+    <k-button kDrawerAcciones label="Cerrar" color="secondary" (onClick)="abierto.set(false)" />
+  }
+</k-drawer>

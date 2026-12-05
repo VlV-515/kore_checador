@@ -116,8 +116,10 @@ export const routes: Routes = [
           {
             path: 'solicitudes',
             title: 'Solicitudes · Kore Checador',
-            loadComponent: enConstruccion,
-            data: { titulo: 'Solicitudes', entrega: 6 },
+            loadComponent: () =>
+              import('./features/admin/solicitudes/solicitudes-admin').then(
+                (m) => m.SolicitudesAdmin,
+              ),
           },
           {
             path: 'bitacora',

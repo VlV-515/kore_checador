@@ -1,0 +1,115 @@
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 #titulo class="text-2xl font-semibold text-fg outline-none" tabindex="-1">Solicitudes</h1>
+      <p class="text-sm text-muted">
+        Aprobar agrega una checada nueva; la original se conserva y deja de contar.
+      </p>
+    </div>
+    <k-select
+      class="w-full sm:w-56"
+      label="Estado"
+      [options]="opcionesEstado"
+      [formControl]="control"
+      [hideError]="true"
+      (selectionChange)="filtrar($event)"
+    />
+  </div>
+
+  @if (error() && !lista()) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-k border border-line bg-surface py-8 text-center"
+      role="alert"
+    >
+      <p class="text-sm text-danger">No pudimos cargar las solicitudes.</p>
+      <k-button label="Intentar de nuevo" color="secondary" icon="refresh" (onClick)="recargar()" />
+    </div>
+  } @else {
+    @if (error()) {
+      <p class="text-sm text-warning" role="status">
+        No pudimos actualizar la lista; se muestran los últimos datos.
+      </p>
+    }
+    <k-table
+      etiqueta="Solicitudes de corrección"
+      [columnas]="columnas"
+      [filas]="lista()?.items ?? []"
+      [loading]="cargando()"
+      [vacio]="
+        filtro() === 'pendiente'
+          ? 'No hay solicitudes pendientes.'
+          : 'No hay solicitudes con ese estado.'
+      "
+    >
+      <ng-template kCelda="persona" let-fila>
+        <p class="max-w-40 truncate font-medium text-fg sm:max-w-xs">
+          {{ personaDe()(fila.personaId)?.nombre ?? fila.personaId }}
+        </p>
+        <p class="max-w-40 truncate text-xs text-muted sm:max-w-xs">
+          {{ areaDe()(personaDe()(fila.personaId)?.areaId) }}
+        </p>
+      </ng-template>
+      <ng-template kCelda="correccion" let-fila>
+        <div class="flex flex-col items-start gap-1">
+          <k-badge
+            [label]="tipoDe(fila).label"
+            [tono]="tipoDe(fila).tono"
+            [icon]="tipoDe(fila).icon"
+          />
+          <span class="text-xs whitespace-nowrap text-fg">{{ fechaHoraMx(fila.ts) }}</span>
+          <span class="text-xs text-muted">
+            {{ fila.checadaId ? 'Corrige una checada' : 'Checada faltante' }}
+          </span>
+        </div>
+      </ng-template>
+      <ng-template kCelda="motivo" let-fila>
+        <p class="line-clamp-2 max-w-xs text-fg">{{ fila.motivo }}</p>
+      </ng-template>
+      <ng-template kCelda="estado" let-fila>
+        <div class="flex flex-col items-start gap-1">
+          <k-badge
+            [label]="estadoDe(fila).label"
+            [tono]="estadoDe(fila).tono"
+            [icon]="estadoDe(fila).icon"
+          />
+          @if (fila.resueltaEn) {
+            <span class="text-xs whitespace-nowrap text-muted">{{
+              fechaHoraMx(fila.resueltaEn)
+            }}</span>
+          } @else {
+            <span class="text-xs whitespace-nowrap text-muted"
+              >Desde {{ fechaHoraMx(fila.creadaEn) }}</span
+            >
+          }
+        </div>
+      </ng-template>
+      <ng-template kCelda="acciones" let-fila>
+        <k-button
+          [label]="fila.estado === 'pendiente' ? 'Revisar' : 'Ver'"
+          [color]="fila.estado === 'pendiente' ? 'primary' : 'secondary'"
+          size="sm"
+          (onClick)="revisar(fila)"
+        />
+      </ng-template>
+    </k-table>
+
+    @if (lista(); as l) {
+      <k-pagination
+        etiqueta="Páginas de solicitudes"
+        [pagina]="pagina()"
+        [tamanoPagina]="tamanoPagina"
+        [total]="l.total"
+        [disabled]="cargando()"
+        (paginaChange)="pagina.set($event)"
+      />
+    }
+  }
+</div>
+
+<app-revisar-solicitud
+  [(abierto)]="drawerAbierto"
+  [solicitud]="revisando()"
+  [persona]="revisando() ? (personaDe()(revisando()!.personaId) ?? null) : null"
+  [areaNombre]="areaDe()(revisando() ? personaDe()(revisando()!.personaId)?.areaId : undefined)"
+  (resuelta)="alResolver()"
+/>

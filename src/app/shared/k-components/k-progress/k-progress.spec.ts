@@ -11,6 +11,7 @@ describe('KProgress', () => {
     await fixture.whenStable();
     const barra = (fixture.nativeElement as HTMLElement).querySelector('[role="progressbar"]')!;
     expect(barra.getAttribute('aria-valuetext')).toBe('50 h de 46 h');
+    expect(barra.getAttribute('aria-valuenow')).toBe('46');
     expect((barra.firstElementChild as HTMLElement).style.width).toBe('100%');
   });
 });

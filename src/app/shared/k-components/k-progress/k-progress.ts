@@ -18,7 +18,7 @@ const TONOS: Record<KProgressTono, string> = {
       class="h-2 w-full overflow-hidden rounded-full bg-surface-2"
       role="progressbar"
       [attr.aria-label]="etiqueta()"
-      [attr.aria-valuenow]="valor()"
+      [attr.aria-valuenow]="valorAria()"
       aria-valuemin="0"
       [attr.aria-valuemax]="max()"
       [attr.aria-valuetext]="textoValor() || null"
@@ -44,5 +44,7 @@ export class KProgress {
   protected readonly porcentaje = computed(() =>
     this.max() > 0 ? Math.min(100, Math.max(0, (this.valor() / this.max()) * 100)) : 0,
   );
+  /** ARIA exige `valuenow` ≤ `valuemax`: el valor real va en `aria-valuetext`. */
+  protected readonly valorAria = computed(() => Math.min(Math.max(0, this.valor()), this.max()));
   protected readonly clase = computed(() => TONOS[this.tono()]);
 }

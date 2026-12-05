@@ -54,6 +54,7 @@ export class MiRegistro {
   protected readonly tipos = TIPO_CHECADA;
   protected readonly horaMx = horaMx;
   protected readonly formatoHHMM = formatoHHMM;
+  protected readonly formatoHoras = formatoHoras;
   protected readonly diaCorto = diaCortoClave;
   private readonly lunesActual = lunesDe(Date.now());
 
@@ -105,7 +106,9 @@ export class MiRegistro {
       case 'SEMANA_EN_CURSO':
         return 'Podrás confirmarla cuando termine el domingo.';
       case 'SOLICITUDES_PENDIENTES':
-        return 'Tienes solicitudes pendientes en esta semana: espera a que se resuelvan.';
+        return this.datos()?.solicitudesPendientes === 1
+          ? 'Tienes 1 solicitud pendiente en esta semana: podrás confirmarla cuando se resuelva.'
+          : `Tienes ${this.datos()?.solicitudesPendientes} solicitudes pendientes en esta semana: podrás confirmarla cuando se resuelvan.`;
       default:
         return 'Al confirmar aceptas que este registro refleja tu jornada de la semana.';
     }

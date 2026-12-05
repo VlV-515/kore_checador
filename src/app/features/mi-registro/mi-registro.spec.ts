@@ -67,8 +67,7 @@ describe('MiRegistro', () => {
     );
     await fixture.whenStable();
     const texto = fixture.nativeElement.textContent as string;
-    expect(texto).toContain('Tienes solicitudes pendientes');
-    expect(texto).toContain('1 solicitud pendiente');
+    expect(texto).toContain('Tienes 1 solicitud pendiente en esta semana');
   });
 
   it('confirma la semana y recarga; un 409 se muestra con el mensaje del servidor', async () => {

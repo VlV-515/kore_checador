@@ -42,7 +42,7 @@ Trabajas las **9 entregas en orden (§10), de corrido y sin esperar mi OK entre 
    - Ejecuta **cada paso de la checklist de revisión de §10** en el navegador: haz clic, escribe, navega con teclado y revisa la consola (cero errores).
    - Revisa **día y noche**, **desktop y móvil (375 px)** y los estados de **carga, vacío y error**.
    - Lee el texto y la estructura con las herramientas de lectura de página; usa screenshots solo para juzgar lo visual.
-4. **Segunda opinión:** lanza un subagente revisor **sin tu conclusión**: dale el diff de la entrega (`git diff entrega-<N-1>..HEAD`), la sección de §10 y las reglas de §5, §6 y §7, y pídele hallazgos concretos.
+4. **Segunda opinión:** lanza un subagente revisor **sin tu conclusión**: dale el diff de la entrega (`git diff entrega-<N-1>..HEAD`; en la Entrega 0, desde el commit `INIT`), la sección de §10 y las reglas de §5, §6 y §7, y pídele hallazgos concretos.
    - Corrige lo que sea real.
    - Lo que descartes, anótalo con su porqué.
 5. **Juicio:**

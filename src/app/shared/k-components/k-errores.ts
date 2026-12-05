@@ -18,6 +18,7 @@ export const K_ERRORES: Record<string, Mensaje> = {
   minlength: (e) => `Mínimo ${campo(e, 'requiredLength')} caracteres`,
   maxlength: (e) => `Máximo ${campo(e, 'requiredLength')} caracteres`,
   pattern: () => 'Formato inválido',
+  entero: () => 'Usa un número entero',
   noCoinciden: () => 'Las contraseñas no coinciden',
   /** Error devuelto por la API para el campo (`detalles` de ApiError). */
   futura: () => 'No puede ser una fecha u hora futura',

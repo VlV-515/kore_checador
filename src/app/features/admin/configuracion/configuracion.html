@@ -1,0 +1,98 @@
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div>
+    <h1 class="text-2xl font-semibold text-fg">Configuración</h1>
+    <p class="text-sm text-muted">
+      Parámetros del checador. Cada cambio queda en la
+      <a routerLink="/admin/bitacora" [queryParams]="{ entidad: 'configuracion' }">bitácora</a>.
+    </p>
+  </div>
+
+  @if (cargando()) {
+    <div class="flex flex-col gap-3" aria-busy="true" aria-label="Cargando configuración">
+      @for (i of [1, 2]; track i) {
+        <div class="h-40 animate-pulse rounded-k border border-line bg-surface"></div>
+      }
+    </div>
+  } @else if (errorCarga()) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-k border border-line bg-surface py-8 text-center"
+      role="alert"
+    >
+      <p class="text-sm text-danger">No pudimos cargar la configuración.</p>
+      <k-button label="Intentar de nuevo" color="secondary" icon="refresh" (onClick)="cargar()" />
+    </div>
+  } @else {
+    <form
+      class="flex flex-col gap-4"
+      [formGroup]="formulario"
+      (ngSubmit)="guardar()"
+      novalidate
+      aria-label="Configuración del checador"
+    >
+      <k-card titulo="Jornada y alertas" icon="clock">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <k-input
+            label="Límite semanal (horas)"
+            type="number"
+            formControlName="limiteSemanalHoras"
+            [min]="'' + rangos.limiteSemanalHoras.min"
+            [max]="'' + rangos.limiteSemanalHoras.max"
+            [hint]="
+              'Entre ' +
+              rangos.limiteSemanalHoras.min +
+              ' y ' +
+              rangos.limiteSemanalHoras.max +
+              ' h. El tablero alerta a quien lo rebase.'
+            "
+          />
+          <k-input
+            label="Alerta de jornada abierta (horas)"
+            type="number"
+            formControlName="alertaJornadaHoras"
+            [min]="'' + rangos.alertaJornadaHoras.min"
+            [max]="'' + rangos.alertaJornadaHoras.max"
+            hint="Después de estas horas sin salida, la jornada se alerta y deja de sumar."
+          />
+        </div>
+        <div class="mt-4">
+          <k-checkbox formControlName="alertaSemanaSinConfirmar">
+            Alertar si la semana anterior no está confirmada
+          </k-checkbox>
+        </div>
+      </k-card>
+
+      <k-card titulo="Retención" icon="shield-check">
+        <k-input
+          label="Conservar registros (años)"
+          type="number"
+          formControlName="retencionAnios"
+          [min]="'' + rangos.retencionAnios.min"
+          [max]="'' + rangos.retencionAnios.max"
+          [hint]="
+            'Entre ' +
+            rangos.retencionAnios.min +
+            ' y ' +
+            rangos.retencionAnios.max +
+            ' años (art. 804 LFT: el último año y uno más). Limita también qué tan atrás se puede pedir una corrección.'
+          "
+        />
+      </k-card>
+
+      <p class="flex items-start gap-2 text-sm text-muted">
+        <k-icon name="info" [size]="16" class="mt-0.5 shrink-0" />
+        Las alertas del tablero y las horas de Mi registro se recalculan con los valores nuevos en
+        cuanto se guardan.
+      </p>
+
+      <div class="flex flex-wrap justify-end gap-2">
+        <k-button
+          label="Descartar cambios"
+          color="secondary"
+          [disabled]="formulario.pristine || guardando()"
+          (onClick)="descartar()"
+        />
+        <k-button label="Guardar" icon="check" type="submit" [loading]="guardando()" />
+      </div>
+    </form>
+  }
+</div>

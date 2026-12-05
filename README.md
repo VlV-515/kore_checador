@@ -28,6 +28,7 @@ En construcción por entregas (ver [ROADMAP.md](ROADMAP.md)).
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0 · Base                  | Design system `k-*` con tema Ayu día/noche, galería [`/componentes`](https://vlv-515.github.io/kore_checador/componentes), backend simulado con `GET /api/v1/salud`, deploy a Pages                           |
 | 1 · Autenticación y shell | Login con usuarios demo, activación por invitación (aviso de privacidad + acuerdo de registro de jornada), recuperación de contraseña, bandeja de correo simulada, layout por rol (empleado / administración) |
+| 2 · Checar | Home del empleado mobile-first: reloj con la hora del servidor, botón con la acción válida, horas del día sin la comida, timeline y detalle de cada checada con su hash encadenado (SHA-256) |
 
 ## Stack
 

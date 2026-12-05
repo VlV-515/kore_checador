@@ -1,0 +1,83 @@
+<article class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10 text-fg">
+  <header>
+    <p class="text-sm font-medium text-accent-fg">Legal · demo</p>
+    <h1 class="mt-1 text-3xl font-semibold tracking-tight">Aviso de privacidad</h1>
+    <p class="mt-2 text-sm text-muted">
+      Texto de ejemplo para el demo. No es asesoría legal: valida con tu área jurídica y con las
+      disposiciones de la STPS antes de usarlo.
+    </p>
+  </header>
+
+  <k-card titulo="1. Responsable" icon="shield">
+    <p class="text-sm leading-relaxed">
+      La empresa empleadora (en este demo, "Kore") es responsable del tratamiento de los datos
+      personales que se recaban mediante Kore Checador. Contacto de privacidad:
+      <span class="font-mono">privacidad&#64;demo.kore.test</span>.
+    </p>
+  </k-card>
+
+  <k-card titulo="2. Datos que tratamos" icon="file-text">
+    <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+      <li>Identificación y contacto laboral: nombre, correo, área y rol.</li>
+      <li>
+        Registro de jornada: tipo de checada (entrada, inicio y fin de comida, salida), fecha y hora
+        asignadas por el servidor.
+      </li>
+      <li>
+        Datos técnicos de cada checada: dirección IP, navegador (user-agent) y origen (web o Slack).
+      </li>
+      <li>
+        Solicitudes de corrección, confirmaciones semanales y la bitácora de acciones en el sistema.
+      </li>
+    </ul>
+    <p class="mt-3 text-sm text-muted">No se recaban datos sensibles ni geolocalización.</p>
+  </k-card>
+
+  <k-card titulo="3. Finalidad" icon="check-circle">
+    <p class="text-sm leading-relaxed">
+      Cumplir la obligación patronal de llevar el registro electrónico de la jornada de trabajo (Ley
+      Federal del Trabajo, art. 132 fr. XXXIV), calcular horas trabajadas, atender aclaraciones y
+      conservar la evidencia del registro. Los datos no se usan con fines de mercadotecnia ni se
+      transfieren a terceros, salvo requerimiento de autoridad competente.
+    </p>
+  </k-card>
+
+  <k-card titulo="4. Conservación" icon="clock">
+    <p class="text-sm leading-relaxed">
+      Los registros se conservan durante el último año de la relación laboral y un año más (art. 804
+      LFT). Dar de baja a una persona impide su acceso, pero no borra su información.
+    </p>
+  </k-card>
+
+  <k-card titulo="5. Derechos ARCO" icon="user">
+    <p class="text-sm leading-relaxed">
+      Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición escribiendo al
+      contacto de privacidad. Las correcciones al registro de jornada se tramitan como solicitudes
+      dentro del sistema y quedan auditadas; el registro original nunca se modifica.
+    </p>
+  </k-card>
+
+  <section id="acuerdo" tabindex="-1" class="scroll-mt-20">
+    <k-card titulo="Acuerdo de registro electrónico de jornada" icon="shield-check">
+      <ol class="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+        <li>
+          Registraré personalmente mi entrada, mis periodos de comida y mi salida, desde la web o
+          Slack.
+        </li>
+        <li>La hora de cada registro la asigna el servidor; no puedo capturarla ni editarla.</li>
+        <li>
+          Cada registro se encadena con un hash (SHA-256) con el anterior; cualquier alteración es
+          detectable.
+        </li>
+        <li>
+          Si me equivoco u olvido un registro, lo corrijo con una solicitud motivada que revisa la
+          administración.
+        </li>
+        <li>
+          Al cierre de cada semana (lunes a domingo) confirmaré mis registros; la confirmación queda
+          fechada.
+        </li>
+      </ol>
+    </k-card>
+  </section>
+</article>

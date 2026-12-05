@@ -17,3 +17,4 @@ export * from './k-menu/k-menu';
 export * from './k-badge/k-badge';
 export * from './k-stat/k-stat';
 export * from './k-timeline/k-timeline';
+export * from './k-progress/k-progress';

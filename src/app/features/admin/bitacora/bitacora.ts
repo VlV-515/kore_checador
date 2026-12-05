@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -106,6 +107,7 @@ export class BitacoraPagina {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly resultadoRef = viewChild<ElementRef<HTMLElement>>('resultado');
 
   /** Query params (`withComponentInputBinding`). */
@@ -124,6 +126,7 @@ export class BitacoraPagina {
   ];
 
   private readonly personas = signal<PersonaAdmin[]>([]);
+  private readonly catalogoListo = signal(false);
   private readonly areas = signal<Area[]>([]);
   protected readonly opcionesPersona = computed<KSelectOption<string>[]>(() => [
     { label: 'Todas', value: TODOS },
@@ -140,15 +143,23 @@ export class BitacoraPagina {
     })),
   ];
 
-  protected readonly filtro = computed<Filtro>(() => {
-    const entidad = this.entidad();
-    return {
-      actorId: this.actor() || TODOS,
-      entidad: entidad && entidad in ENTIDAD_BITACORA ? entidad : TODOS,
-      desde: fechaReal(this.desde()) ? (this.desde() as string) : '',
-      hasta: fechaReal(this.hasta()) ? (this.hasta() as string) : '',
-    };
-  });
+  protected readonly filtro = computed<Filtro>(
+    () => {
+      const entidad = this.entidad();
+      const actor = this.actor();
+      // Un id que no está en el catálogo (enlace viejo o mal escrito) se ignora en lugar de dejar la pantalla en error.
+      const conocido =
+        !actor || !this.catalogoListo() || this.personas().some((p) => p.id === actor);
+      return {
+        actorId: actor && conocido ? actor : TODOS,
+        entidad: entidad && entidad in ENTIDAD_BITACORA ? entidad : TODOS,
+        desde: fechaReal(this.desde()) ? (this.desde() as string) : '',
+        hasta: fechaReal(this.hasta()) ? (this.hasta() as string) : '',
+      };
+      // Igual por valor: cargar el catálogo no debe repetir la consulta si el filtro no cambió.
+    },
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
   protected readonly errorPeriodo = computed(() => {
     const { desde, hasta } = this.filtro();
     return desde && hasta && hasta < desde
@@ -169,7 +180,7 @@ export class BitacoraPagina {
 
   protected readonly pagina = signal(1);
   private readonly recarga = signal(0);
-  private readonly clave = computed(() => JSON.stringify(this.filtro()));
+  private readonly clave = computed(() => JSON.stringify({ f: this.filtro(), p: this.pagina() }));
   private readonly respuesta = signal<{ clave: string; lista: Lista<BitacoraEntrada> } | null>(
     null,
   );
@@ -197,7 +208,13 @@ export class BitacoraPagina {
     inject(PersonasService)
       .listar({ tamanoPagina: 100, orden: 'nombre' })
       .pipe(takeUntilDestroyed())
-      .subscribe({ next: (l) => this.personas.set(l.items), error: () => this.personas.set([]) });
+      .subscribe({
+        next: (l) => {
+          this.personas.set(l.items);
+          this.catalogoListo.set(true);
+        },
+        error: () => this.personas.set([]),
+      });
     inject(AreasService)
       .listar()
       .pipe(takeUntilDestroyed())
@@ -230,7 +247,7 @@ export class BitacoraPagina {
             return of(null);
           }
           this.cargando.set(true);
-          const clave = JSON.stringify(f);
+          const clave = JSON.stringify({ f, p });
           return this.servicio
             .listar({
               actorId: f.actorId === TODOS ? undefined : f.actorId,
@@ -285,25 +302,28 @@ export class BitacoraPagina {
   protected verificar(): void {
     if (this.verificando()) return;
     this.verificando.set(true);
-    this.servicio.verificar().subscribe({
-      next: (v) => {
-        this.verificando.set(false);
-        this.verificacion.set(v);
-        // La verificación queda en la bitácora: se recarga para mostrarla.
-        this.recarga.update((n) => n + 1);
-        afterNextRender(() => this.resultadoRef()?.nativeElement.focus(), {
-          injector: this.injector,
-        });
-      },
-      error: (e: unknown) => {
-        this.verificando.set(false);
-        if (esFallaTransitoria(e)) return;
-        this.toast.error(
-          apiErrorDe(e)?.mensaje ?? 'No se pudo verificar la integridad.',
-          'Sin verificar',
-        );
-      },
-    });
+    this.servicio
+      .verificar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (v) => {
+          this.verificando.set(false);
+          this.verificacion.set(v);
+          // La verificación queda en la bitácora: se recarga para mostrarla.
+          this.recarga.update((n) => n + 1);
+          afterNextRender(() => this.resultadoRef()?.nativeElement.focus(), {
+            injector: this.injector,
+          });
+        },
+        error: (e: unknown) => {
+          this.verificando.set(false);
+          if (esFallaTransitoria(e)) return;
+          this.toast.error(
+            apiErrorDe(e)?.mensaje ?? 'No se pudo verificar la integridad.',
+            'Sin verificar',
+          );
+        },
+      });
   }
 
   /** Día de la checada rota, para abrir sus registros. */

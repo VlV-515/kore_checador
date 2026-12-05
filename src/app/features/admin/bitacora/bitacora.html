@@ -155,6 +155,11 @@
           <span class="max-w-40 truncate text-xs text-fg sm:hidden">{{
             fila.actorNombre ?? 'Sistema'
           }}</span>
+          <ul class="flex max-w-56 flex-col gap-0.5 text-xs text-muted sm:hidden">
+            @for (linea of detalle(fila); track $index) {
+              <li class="line-clamp-2">{{ linea }}</li>
+            }
+          </ul>
         </div>
       </ng-template>
       <ng-template kCelda="detalle" let-fila>

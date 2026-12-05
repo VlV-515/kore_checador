@@ -30,7 +30,24 @@ describe('BitacoraPagina', () => {
     if (actor) fixture.componentRef.setInput('actor', actor);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne((r) => r.url === '/api/v1/personas').flush(lista([]));
+    http
+      .expectOne((r) => r.url === '/api/v1/personas')
+      .flush({
+        items: [
+          {
+            id: 'p-1',
+            nombre: 'Ana Prueba',
+            correo: 'ana@demo.kore.test',
+            rol: 'empleado',
+            areaId: 'a-scm',
+            estado: 'activo',
+            creadaEn: '2026-11-01T15:00:00.000Z',
+          },
+        ],
+        total: 1,
+        pagina: 1,
+        tamanoPagina: 100,
+      });
     http.expectOne('/api/v1/areas').flush({
       items: [
         { id: 'a-scm', clave: 'SCM', nombre: 'Cadena de suministro', activa: true },
@@ -89,5 +106,11 @@ describe('BitacoraPagina', () => {
     expect(el.textContent).toContain('Checada 41 de su cadena');
     expect(el.textContent).toContain('sus datos no corresponden a su hash');
     http.expectOne((r) => r.url === '/api/v1/bitacora').flush(lista([entrada]));
+  });
+
+  it('ignora un actor que no está en el catálogo', async () => {
+    const { http } = await crear('p-inexistente');
+    const reqs = http.match((r) => r.url === '/api/v1/bitacora');
+    expect(reqs.at(-1)!.request.params.has('actorId')).toBe(false);
   });
 });

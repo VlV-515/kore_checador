@@ -63,7 +63,7 @@
       (valuesChange)="alSeleccionar($event)"
       [attr.aria-labelledby]="label() ? idLabel : null"
       [attr.aria-label]="label() ? null : placeholder()"
-      class="max-h-64 overflow-auto rounded-k border border-line-strong bg-surface p-1 shadow-lg outline-none focus-visible:outline-2 focus-visible:outline-ring"
+      class="max-h-64 w-full overflow-auto rounded-k border border-line-strong bg-surface p-1 shadow-lg outline-none focus-visible:outline-2 focus-visible:outline-ring"
     >
       @for (opcion of options(); track $index) {
         <li

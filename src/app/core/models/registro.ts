@@ -28,7 +28,8 @@ export interface DiaRegistro {
   abiertaVencida: boolean;
 }
 
-export type MotivoNoConfirmable = 'SEMANA_EN_CURSO' | 'SOLICITUDES_PENDIENTES' | 'YA_CONFIRMADA';
+export type MotivoNoConfirmable =
+  'SEMANA_EN_CURSO' | 'JORNADA_ABIERTA' | 'SOLICITUDES_PENDIENTES' | 'YA_CONFIRMADA';
 
 export interface SemanaRegistro {
   /** Lunes de la semana. */

@@ -1,6 +1,6 @@
 import { Checada, TipoChecada } from '../core/models';
 import { mxAUtc } from '../core/utils/fechas-mx';
-import { calcularSemana, vigentes } from './registro';
+import { calcularSemana, lunesAfectado, vigentes } from './registro';
 
 function checada(id: string, tipo: TipoChecada, ts: Date, corrigeA?: string): Checada {
   return {
@@ -56,5 +56,35 @@ describe('calcularSemana', () => {
       checada('3', 'SALIDA', mxAUtc(2026, 11, 23, 18, 0), '2'),
     ];
     expect(vigentes(c).map((x) => x.id)).toEqual(['1', '3']);
+  });
+});
+
+describe('jornadas que cruzan semanas e incompletas', () => {
+  it('una jornada del domingo que termina el lunes cuenta para la semana del domingo', () => {
+    const c = [
+      checada('1', 'ENTRADA', mxAUtc(2026, 11, 29, 22, 0)),
+      checada('2', 'SALIDA', mxAUtc(2026, 11, 30, 2, 0)),
+    ];
+    const ahora = mxAUtc(2026, 12, 1, 10, 0);
+    expect(calcularSemana(c, lunes, ahora, 12).dias[6].minutosTrabajados).toBe(240);
+    expect(calcularSemana(c, '2026-11-30', ahora, 12).minutosTotales).toBe(0);
+    // Corregir esa SALIDA (por id o por hora) afecta a la semana de la ENTRADA.
+    const ts = mxAUtc(2026, 11, 30, 1, 0).toISOString();
+    expect(lunesAfectado({ tipo: 'SALIDA', ts, checadaId: '2' }, c)).toBe(lunes);
+    expect(lunesAfectado({ tipo: 'SALIDA', ts }, c)).toBe(lunes);
+    expect(lunesAfectado({ tipo: 'ENTRADA', ts }, c)).toBe('2026-11-30');
+  });
+
+  it('una jornada incompleta no suma horas aunque haya tenido comida', () => {
+    const c = [
+      checada('1', 'ENTRADA', mxAUtc(2026, 11, 23, 9, 0)),
+      checada('2', 'INICIO_COMIDA', mxAUtc(2026, 11, 23, 14, 0)),
+      checada('3', 'FIN_COMIDA', mxAUtc(2026, 11, 23, 15, 0)),
+      checada('4', 'ENTRADA', mxAUtc(2026, 11, 24, 9, 0)),
+      checada('5', 'SALIDA', mxAUtc(2026, 11, 24, 17, 0)),
+    ];
+    const r = calcularSemana(c, lunes, mxAUtc(2026, 12, 1, 10, 0), 12);
+    expect(r.dias[0]).toMatchObject({ incompleta: true, minutosTrabajados: 0 });
+    expect(r.minutosTotales).toBe(480);
   });
 });

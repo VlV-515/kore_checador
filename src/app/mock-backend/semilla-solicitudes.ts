@@ -114,7 +114,9 @@ export function generarSolicitudesYConfirmaciones(
       creadaEn: creada.toISOString(),
     };
     if (s.estado !== 'pendiente') {
-      base.resueltaEn = new Date(creada.getTime() + 20 * HORA).toISOString();
+      base.resueltaEn = new Date(
+        Math.min(creada.getTime() + 20 * HORA, ahora.getTime() - HORA / 2),
+      ).toISOString();
       base.resueltaPor = 'p-001';
       base.comentario = s.comentario;
     }
@@ -131,7 +133,13 @@ export function generarSolicitudesYConfirmaciones(
       personaId,
       semana,
       // El lunes siguiente a media mañana.
-      confirmadaEn: new Date(inicioDiaMx(sumarDias(semana, 7)).getTime() + 10 * HORA).toISOString(),
+      // El lunes siguiente a media mañana, nunca en el futuro.
+      confirmadaEn: new Date(
+        Math.min(
+          inicioDiaMx(sumarDias(semana, 7)).getTime() + 10 * HORA,
+          ahora.getTime() - HORA / 4,
+        ),
+      ).toISOString(),
       minutosTotales,
     });
   };

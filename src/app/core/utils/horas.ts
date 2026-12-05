@@ -59,9 +59,10 @@ export function agruparJornadas(
     const t = new Date(c.ts).getTime();
     if (c.tipo === 'ENTRADA') {
       if (actual?.abierta) {
-        // Jornada sin SALIDA: se cierra como incompleta, sin sumar horas hasta la nueva ENTRADA.
+        // Jornada sin SALIDA: se cierra como incompleta y no suma horas hasta que se corrija.
         actual.abierta = false;
         actual.incompleta = true;
+        actual.minutosTrabajados = 0;
       }
       actual = {
         dia: diaClaveMx(c.ts),

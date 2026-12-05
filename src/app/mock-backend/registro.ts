@@ -1,5 +1,5 @@
-import { Checada, DiaRegistro } from '../core/models';
-import { inicioDiaMx, sumarDias } from '../core/utils/fechas-mx';
+import { Checada, DiaRegistro, Solicitud } from '../core/models';
+import { inicioDiaMx, lunesDe, sumarDias } from '../core/utils/fechas-mx';
 import { agruparJornadas } from '../core/utils/horas';
 
 /**
@@ -51,4 +51,30 @@ export function calcularSemana(
     minutosTotales: dias.reduce((s, d) => s + d.minutosTrabajados, 0),
     cerrada: inicioDiaMx(sumarDias(lunes, 7)).getTime() <= ahora.getTime(),
   };
+}
+
+const VENTANA_JORNADA_MS = 24 * 3_600_000;
+
+/**
+ * Lunes de la semana a la que afecta una solicitud, con la misma regla que las horas: una jornada cuenta para el día
+ * de su ENTRADA. Si corrige una checada, manda la jornada de la checada original; si no, una ENTRADA cuenta en su día y
+ * cualquier otro tipo en el de la última ENTRADA vigente de las 24 h previas (o en su propio día si no hay).
+ */
+export function lunesAfectado(
+  solicitud: Pick<Solicitud, 'tipo' | 'ts' | 'checadaId'>,
+  checadasPersona: readonly Checada[],
+): string {
+  const original = solicitud.checadaId
+    ? checadasPersona.find((c) => c.id === solicitud.checadaId)
+    : undefined;
+  const tipo = original?.tipo ?? solicitud.tipo;
+  const ts = original?.ts ?? solicitud.ts;
+  if (tipo === 'ENTRADA') return lunesDe(ts);
+  const t = new Date(ts).getTime();
+  const entrada = vigentes(checadasPersona)
+    .filter((c) => c.tipo === 'ENTRADA')
+    .map((c) => new Date(c.ts).getTime())
+    .filter((e) => e <= t && t - e <= VENTANA_JORNADA_MS)
+    .pop();
+  return lunesDe(entrada ?? t);
 }

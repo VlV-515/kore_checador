@@ -117,4 +117,68 @@ describe('registro y solicitudes', () => {
       error: { detalles: { checadaId: expect.any(String) } },
     });
   });
+
+  it('registra en la bitácora la confirmación y la solicitud', async () => {
+    await confirmar(anterior);
+    await solicitar({
+      tipo: 'SALIDA',
+      ts: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      motivo: 'Olvidé registrar la salida',
+    });
+    const acciones = db.bitacora.map((b) => b.accion);
+    expect(acciones).toContain('semana.confirmada');
+    expect(acciones).toContain('solicitud.creada');
+  });
+
+  it('exige el mismo tipo, una checada vigente y una sola solicitud pendiente por checada', async () => {
+    const propia = db.checadasDe('p-003').find((c) => c.tipo === 'SALIDA')!;
+    const base = { ts: propia.ts, motivo: 'Motivo suficiente', checadaId: propia.id };
+    await expect(solicitar({ ...base, tipo: 'ENTRADA' })).rejects.toMatchObject({
+      status: 422,
+      error: { detalles: { tipo: expect.any(String) } },
+    });
+    await solicitar({ ...base, tipo: 'SALIDA' });
+    await expect(solicitar({ ...base, tipo: 'SALIDA' })).rejects.toMatchObject({
+      status: 409,
+      error: { codigo: 'SOLICITUD_DUPLICADA' },
+    });
+  });
+
+  it('filtra por persona solo para admin, valida el estado y pagina', async () => {
+    const ajenas = await firstValueFrom(
+      http.get<Lista<Solicitud>>('/api/v1/solicitudes', {
+        headers,
+        params: { personaId: 'p-005' },
+      }),
+    );
+    expect(ajenas.items.every((x) => x.personaId === 'p-003')).toBe(true);
+    await expect(
+      firstValueFrom(http.get('/api/v1/solicitudes', { headers, params: { estado: 'otra' } })),
+    ).rejects.toMatchObject({ status: 422 });
+
+    const r = await firstValueFrom(
+      http.post<SesionResponse>('/api/v1/auth/login', {
+        correo: 'admin@demo.kore.test',
+        contrasena: 'KoreAdmin2027',
+      }),
+    );
+    const admin = new HttpHeaders({ Authorization: `Bearer ${r.token}` });
+    const deP005 = await firstValueFrom(
+      http.get<Lista<Solicitud>>('/api/v1/solicitudes', {
+        headers: admin,
+        params: { personaId: 'p-005' },
+      }),
+    );
+    expect(deP005.total).toBeGreaterThan(0);
+    expect(deP005.items.every((x) => x.personaId === 'p-005')).toBe(true);
+    const pagina = await firstValueFrom(
+      http.get<Lista<Solicitud>>('/api/v1/solicitudes', {
+        headers: admin,
+        params: { tamanoPagina: 2, pagina: 2 },
+      }),
+    );
+    expect(pagina.items.length).toBeLessThanOrEqual(2);
+    expect(pagina).toMatchObject({ pagina: 2, tamanoPagina: 2 });
+    expect(pagina.total).toBe(db.solicitudes.length);
+  });
 });

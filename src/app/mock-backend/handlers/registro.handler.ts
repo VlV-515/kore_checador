@@ -1,14 +1,16 @@
 import { ConfirmacionSemana, MotivoNoConfirmable, SemanaRegistro } from '../../core/models';
-import { esLunes, lunesDe } from '../../core/utils/fechas-mx';
+import { esLunes } from '../../core/utils/fechas-mx';
 import { ApiFalla } from '../api-falla';
 import { ContextoPeticion, creado, ok } from '../contexto';
 import { db } from '../mock-db';
-import { calcularSemana, vigentes } from '../registro';
+import { calcularSemana, lunesAfectado, vigentes } from '../registro';
 import type { Ruta } from '../router';
 import { requiereSesion } from '../sesion';
 
 const MENSAJES: Record<MotivoNoConfirmable, string> = {
   SEMANA_EN_CURSO: 'Solo puedes confirmar semanas cerradas: esta termina el domingo.',
+  JORNADA_ABIERTA:
+    'Tienes una jornada abierta en esta semana: registra tu salida antes de confirmar.',
   SOLICITUDES_PENDIENTES: 'Tienes solicitudes de corrección pendientes en esta semana.',
   YA_CONFIRMADA: 'Ya confirmaste esta semana.',
 };
@@ -25,8 +27,9 @@ function lunesValido(ctx: ContextoPeticion): string {
 
 /** Semana de la persona con sus reglas de confirmación (fuente única para GET y POST). */
 export function semanaDe(personaId: string, lunes: string, ahora = new Date()): SemanaRegistro {
+  const propias = db.checadasDe(personaId);
   const calculo = calcularSemana(
-    vigentes(db.checadasDe(personaId)),
+    vigentes(propias),
     lunes,
     ahora,
     db.configuracion.alertaJornadaHoras,
@@ -34,15 +37,18 @@ export function semanaDe(personaId: string, lunes: string, ahora = new Date()): 
   const confirmacion =
     db.confirmaciones.find((c) => c.personaId === personaId && c.semana === lunes) ?? null;
   const solicitudesPendientes = db.solicitudes.filter(
-    (s) => s.personaId === personaId && s.estado === 'pendiente' && lunesDe(s.ts) === lunes,
+    (s) =>
+      s.personaId === personaId && s.estado === 'pendiente' && lunesAfectado(s, propias) === lunes,
   ).length;
   const motivo: MotivoNoConfirmable | undefined = confirmacion
     ? 'YA_CONFIRMADA'
     : !calculo.cerrada
       ? 'SEMANA_EN_CURSO'
-      : solicitudesPendientes
-        ? 'SOLICITUDES_PENDIENTES'
-        : undefined;
+      : calculo.dias.some((d) => d.abierta && !d.abiertaVencida)
+        ? 'JORNADA_ABIERTA'
+        : solicitudesPendientes
+          ? 'SOLICITUDES_PENDIENTES'
+          : undefined;
   return {
     semana: lunes,
     ...calculo,

@@ -25,7 +25,7 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Contexto:** varios colores de Ayu no llegan a 4.5:1 como texto: `muted` noche (`#565B66` = 2.8:1) y en día
   los colores de estado (`#86B300` = 2.4:1, `#FFAA33` = 1.8:1…).
 - **Decisión:** se conservan los primitivos Ayu y los **tokens semánticos** de texto se ajustan sobre el mismo tono
-  (misma matiz y saturación, solo luminosidad) hasta ≥ 4.5:1: `muted` noche `#7D8391`; día `muted #697078`,
+  (misma matiz y saturación, solo luminosidad) hasta ≥ 4.5:1: `muted` noche `#7D8391`; día `muted #5F666E` (Entrega 8: antes `#697078`, que daba 4.47:1 sobre `surface-2`),
   `info #1773B4`, `success #5A7800`, `warning #B64F05`, `danger #DA1F1F`, `special #8955BE`, `accent-fg #A35F00`.
   El acento de día (`#FFAA33`) se usa como fondo de botón con texto oscuro (`on-accent`, 8:1).
 - **Consecuencia:** AA en ambos temas; el aspecto sigue siendo Ayu.

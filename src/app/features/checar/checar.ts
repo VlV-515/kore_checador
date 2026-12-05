@@ -2,14 +2,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, fromEvent } from 'rxjs';
 import { apiErrorDe } from '../../core/http/error.interceptor';
 import { Checada, JornadaHoy, TipoChecada } from '../../core/models';
 import { ChecadasService } from '../../core/services/checadas.service';
+import { SincronizacionService } from '../../core/services/sincronizacion.service';
 import { diaClaveMx, fechaHoraMx, fechaLargaMx, fechaMx, horaMx } from '../../core/utils/fechas-mx';
 import { formatoHHMM } from '../../core/utils/horas';
 import {
@@ -153,6 +159,25 @@ export class Checar {
     tic();
     inject(DestroyRef).onDestroy(() => clearTimeout(temporizador));
     this.cargar();
+
+    // Checadas hechas por otro canal (chat) o en otra pestaña: se recarga sin parpadeo al avisar o al volver.
+    const sincronizacion = inject(SincronizacionService);
+    let primera = true;
+    effect(() => {
+      sincronizacion.cambios();
+      if (primera) {
+        primera = false;
+        return;
+      }
+      untracked(() => this.recargarTras());
+    });
+    const documento = inject(DOCUMENT);
+    fromEvent(documento, 'visibilitychange')
+      .pipe(
+        filter(() => documento.visibilityState === 'visible'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.recargarTras());
   }
 
   protected cargar(): void {

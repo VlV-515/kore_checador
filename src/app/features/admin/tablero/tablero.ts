@@ -4,10 +4,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, filter, fromEvent, interval, map, merge, of, switchMap } from 'rxjs';
+import { catchError, filter, fromEvent, interval, map, merge, of, skip, switchMap } from 'rxjs';
 import { Area, EstadoJornada, PersonaTablero, Tablero as DatosTablero } from '../../../core/models';
 import { AreasService } from '../../../core/services/areas.service';
 import { TableroService } from '../../../core/services/tablero.service';
+import { SincronizacionService } from '../../../core/services/sincronizacion.service';
 import { fechaHoraMx, fechaLargaMx, horaMx } from '../../../core/utils/fechas-mx';
 import { formatoHHMM, formatoHoras } from '../../../core/utils/horas';
 import {
@@ -137,8 +138,12 @@ export class Tablero {
       .pipe(takeUntilDestroyed())
       .subscribe((abierto) => this.drawerAbierto.set(abierto));
 
-    // Se actualiza solo cada 30 s y al volver a la pestaña, sin recargar la página.
-    merge(interval(REFRESCO_MS), fromEvent(this.documento, 'visibilitychange').pipe(map(() => 0)))
+    // Se actualiza solo cada 30 s, al volver a la pestaña y cuando se registra una checada por otro canal (chat).
+    merge(
+      interval(REFRESCO_MS),
+      fromEvent(this.documento, 'visibilitychange').pipe(map(() => 0)),
+      toObservable(inject(SincronizacionService).cambios).pipe(skip(1)),
+    )
       .pipe(
         filter(() => this.documento.visibilityState === 'visible'),
         takeUntilDestroyed(),

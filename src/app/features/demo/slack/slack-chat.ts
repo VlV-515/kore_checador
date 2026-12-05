@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  effect,
   inject,
   model,
   signal,
@@ -16,6 +17,7 @@ import { apiErrorDe } from '../../../core/http/error.interceptor';
 import { TipoRespuestaSlack } from '../../../core/models';
 import { horaMx } from '../../../core/utils/fechas-mx';
 import { KButton, KIcon, KInput, KModal } from '../../../shared/k-components';
+import { SincronizacionService } from '../../../core/services/sincronizacion.service';
 import { DemoService } from '../demo.service';
 
 interface Mensaje {
@@ -47,6 +49,7 @@ export class SlackChat {
   private readonly demo = inject(DemoService);
   private readonly injector = inject(Injector);
   private readonly documento = inject(DOCUMENT);
+  private readonly sincronizacion = inject(SincronizacionService);
   protected readonly auth = inject(AuthService);
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
 
@@ -58,6 +61,18 @@ export class SlackChat {
   protected readonly enviando = signal(false);
   protected readonly texto = new FormControl('', { nonNullable: true });
   private secuencia = 0;
+
+  constructor() {
+    // Al abrir, el foco va al campo de comando (el modal enfoca primero el botón de cerrar).
+    effect(() => {
+      if (this.abierto()) setTimeout(() => this.enfocarCampo());
+    });
+  }
+
+  private enfocarCampo(): void {
+    // El modal vive en el overlay del CDK, fuera del host.
+    this.documento.querySelector<HTMLInputElement>('[data-slack-campo] input')?.focus();
+  }
 
   protected usar(comando: string): void {
     this.texto.setValue(comando);
@@ -74,6 +89,7 @@ export class SlackChat {
       next: (r) => {
         this.enviando.set(false);
         this.agregar({ autor: 'bot', texto: r.texto, ts: r.ts, tipo: r.tipo });
+        if (r.tipo === 'ok') this.sincronizacion.avisar();
       },
       error: (e: unknown) => {
         this.enviando.set(false);
@@ -95,8 +111,7 @@ export class SlackChat {
         const el = this.lista()?.nativeElement;
         if (el) el.scrollTop = el.scrollHeight;
         // El foco vuelve al campo para seguir escribiendo comandos.
-        // (el modal vive en el overlay del CDK, fuera del host).
-        this.documento.querySelector<HTMLInputElement>('[data-slack-campo] input')?.focus();
+        this.enfocarCampo();
       },
       { injector: this.injector },
     );

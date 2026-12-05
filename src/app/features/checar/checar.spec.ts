@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Checada, JornadaHoy } from '../../core/models';
+import { SincronizacionService } from '../../core/services/sincronizacion.service';
 import { ToastService } from '../../shared/k-components';
 import { Checar } from './checar';
 
@@ -124,5 +125,24 @@ describe('Checar', () => {
     boton.click();
     http.expectOne('/api/v1/checadas');
     http.verify({ ignoreCancelled: true });
+  });
+
+  it('recarga la jornada cuando otro canal avisa de una checada (chat)', async () => {
+    const { fixture, http } = crear();
+    http.expectOne('/api/v1/checadas/hoy').flush(jornada({}));
+    await fixture.whenStable();
+    TestBed.inject(SincronizacionService).avisar();
+    await fixture.whenStable();
+    http
+      .expectOne('/api/v1/checadas/hoy')
+      .flush(
+        jornada({
+          estado: 'en_jornada',
+          permitidas: ['INICIO_COMIDA', 'SALIDA'],
+          checadas: [{ ...entrada, origen: 'slack' }],
+        }),
+      );
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Registrar salida');
   });
 });

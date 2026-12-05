@@ -1,4 +1,4 @@
-import { diaClaveMx, horaMx, partesMx } from './fechas-mx';
+import { diaClaveMx, diaSemanaMx, horaMx, mxAUtc, partesMx } from './fechas-mx';
 
 describe('fechas-mx', () => {
   it('convierte UTC a hora de México (UTC-6)', () => {
@@ -19,5 +19,11 @@ describe('fechas-mx', () => {
       minuto: 0,
       segundo: 0,
     });
+  });
+
+  it('convierte hora local de México a UTC y calcula el día de la semana', () => {
+    expect(mxAUtc(2026, 12, 4, 9, 30).toISOString()).toBe('2026-12-04T15:30:00.000Z');
+    expect(diaSemanaMx('2026-12-07T15:00:00.000Z')).toBe(1); // lunes
+    expect(diaSemanaMx('2026-12-07T03:00:00.000Z')).toBe(7); // domingo 21:00 en CDMX
   });
 });

@@ -110,3 +110,27 @@ export function diaClaveMx(valor: Entrada): string {
   const p = partesMx(valor);
   return `${p.anio}-${String(p.mes).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`;
 }
+
+/**
+ * Instante UTC de una hora local de México. Desde 2022 la Ciudad de México no tiene horario de verano:
+ * UTC−06:00 todo el año (ADR-017).
+ */
+export const DESFASE_MX_HORAS = 6;
+
+export function mxAUtc(
+  anio: number,
+  mes: number,
+  dia: number,
+  hora = 0,
+  minuto = 0,
+  segundo = 0,
+): Date {
+  return new Date(Date.UTC(anio, mes - 1, dia, hora + DESFASE_MX_HORAS, minuto, segundo));
+}
+
+/** Día de la semana en México: 1 = lunes … 7 = domingo. */
+export function diaSemanaMx(valor: Entrada): number {
+  const p = partesMx(valor);
+  const d = new Date(Date.UTC(p.anio, p.mes - 1, p.dia)).getUTCDay();
+  return d === 0 ? 7 : d;
+}

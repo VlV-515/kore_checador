@@ -10,3 +10,7 @@ export * from './k-card/k-card';
 export * from './k-modal/k-modal';
 export * from './k-toast/k-toast';
 export * from './k-toast/toast.service';
+export * from './k-checkbox/k-checkbox';
+export * from './k-avatar/k-avatar';
+export * from './k-drawer/k-drawer';
+export * from './k-menu/k-menu';

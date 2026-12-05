@@ -8,8 +8,8 @@ import { ipDe } from './red';
 const MIN = 60_000;
 const DIA = 24 * 60 * MIN;
 
-/** Días hacia atrás que cubre la semilla (dos semanas completas más la actual). */
-export const DIAS_SEMILLA = 15;
+/** Semanas completas anteriores a la actual que cubre la semilla (además de la semana en curso). */
+export const SEMANAS_SEMILLA = 2;
 
 /** Personas que empiezan el día "fuera" para que el demo pueda registrar su Entrada. */
 const SIN_CHECADAS_HOY = new Set(['p-001', 'p-003']);
@@ -130,7 +130,9 @@ export async function generarChecadas(
       }
     }
 
-    for (let d = DIAS_SEMILLA - 1; d >= 0; d--) {
+    // Desde el lunes de hace SEMANAS_SEMILLA semanas hasta hoy.
+    const diasSemilla = diaSemanaMx(inicioHoy + 12 * 60 * MIN) + 7 * SEMANAS_SEMILLA;
+    for (let d = diasSemilla - 1; d >= 0; d--) {
       const base = inicioHoy - d * DIA;
       const plan = planPara(persona.patron, diaSemanaMx(base + 12 * 60 * MIN), rand);
       if (!plan) continue;

@@ -110,7 +110,7 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
   servidor responde 409 y la pantalla lo avisa con un toast. No existe fuera del demo.
 
 ## ADR-020 · Semilla de checadas (Entrega 2)
-- **Decisión:** 15 días hacia atrás con patrones (`normal`, `temprano`, `tarde`, `partido`, `sobrecarga`, `flexible`,
+- **Decisión:** desde el lunes de hace dos semanas hasta hoy (dos semanas completas más la actual) con patrones (`normal`, `temprano`, `tarde`, `partido`, `sobrecarga`, `flexible`,
   `nocturno`, `abierta`), ausencias ocasionales y ~8 % de checadas por Slack. La empleada y la admin demo empiezan
   hoy "fuera" para poder registrar su entrada. `sobrecarga` supera 46 h; `abierta` deja una jornada sin salida desde
   el último día hábil (> 12 h).

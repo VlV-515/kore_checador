@@ -64,3 +64,31 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Decisión:** `k-toast` vive en la raíz con `z-index` mayor al del overlay del CDK para que un aviso se vea
   incluso con un modal abierto. El botón "Cerrar" del toast queda fuera de la trampa de foco; el toast se cierra
   solo (con pausa al enfocarlo) y no bloquea el modal.
+
+## ADR-012 · La sesión guardada se confirma con el servidor al arrancar (Entrega 1)
+- **Contexto:** el token y la persona viven en `sessionStorage`; sin validarlos, un JWT vencido o un `rol` editado a
+  mano mostrarían el shell hasta la primera llamada a la API.
+- **Decisión:** `provideAppInitializer` llama a `AuthService.validarSesion()` (`GET /auth/yo`) antes de evaluar
+  guards. Con 401 cierra la sesión local; con falla de red conserva la local (el siguiente 401 la cerrará).
+- **Consecuencia:** en el demo, recargar después de activar una invitación regresa a la semilla y pide login otra vez.
+
+## ADR-013 · Abrir un enlace de un solo uso cierra la sesión abierta (Entrega 1)
+- **Contexto:** la bandeja demo se ve dentro del shell; activar o restablecer con otra sesión abierta mezclaría cuentas.
+- **Decisión:** `cerrarSesionAbiertaGuard` en `/activar/:token` y `/restablecer/:token` cierra la sesión local y avisa
+  con un toast.
+
+## ADR-014 · 401 manejado por petición con `HttpContextToken` (Entrega 1)
+- **Decisión:** en vez de una lista de URLs públicas, los services marcan con `OMITIR_401_GLOBAL` las peticiones cuyo
+  401 es parte del flujo (login, enlaces, logout, `yo`). El interceptor de errores solo cierra la sesión una vez aunque
+  lleguen varios 401 y conserva la ruta en `volver`. `rutaSegura()` sanea `volver` (solo rutas internas, nunca pantallas
+  de acceso).
+
+## ADR-015 · Bundle inicial: imports directos en código eager y bandeja demo diferida (Entrega 1)
+- **Contexto:** importar desde el barrel `shared/k-components` en código eager (`app.ts`, interceptores, layouts)
+  metía todos los k-components al bundle inicial (530 kB > presupuesto de 500 kB).
+- **Decisión:** el código eager importa cada componente desde su archivo; las features lazy siguen usando el barrel.
+  La bandeja de correo demo se carga con `@defer (on idle)`. Resultado: ~364 kB.
+
+## ADR-016 · Cerrar sesión y toasts (Entrega 1)
+- **Decisión:** el aviso "Sesión expirada" es solo un toast (sin banner en el login). Logout siempre limpia la sesión
+  local, incluso si la API falla.

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KCelda, KTable, KTableColumna, KTableOrden } from './k-table';
 
@@ -9,6 +9,7 @@ interface Fila {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [KTable, KCelda],
   template: `
     <k-table

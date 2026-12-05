@@ -134,3 +134,40 @@ export function diaSemanaMx(valor: Entrada): number {
   const d = new Date(Date.UTC(p.anio, p.mes - 1, p.dia)).getUTCDay();
   return d === 0 ? 7 : d;
 }
+
+/** Suma días a una clave `YYYY-MM-DD`. */
+export function sumarDias(clave: string, dias: number): string {
+  const [a, m, d] = clave.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+}
+
+/** Lunes (`YYYY-MM-DD`) de la semana a la que pertenece el instante, en calendario de México. */
+export function lunesDe(valor: Entrada): string {
+  return sumarDias(diaClaveMx(valor), 1 - diaSemanaMx(valor));
+}
+
+/** `true` si la clave es una fecha válida y cae en lunes. */
+export function esLunes(clave: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clave)) return false;
+  const [a, m, d] = clave.split('-').map(Number);
+  const fecha = new Date(Date.UTC(a, m - 1, d));
+  return fecha.toISOString().slice(0, 10) === clave && fecha.getUTCDay() === 1;
+}
+
+/** Instante UTC del inicio (00:00 México) de un día `YYYY-MM-DD`. */
+export function inicioDiaMx(clave: string): Date {
+  const [a, m, d] = clave.split('-').map(Number);
+  return mxAUtc(a, m, d);
+}
+
+const formatoDiaCorto = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+/** `lun 30 nov` para una clave `YYYY-MM-DD`. */
+export function diaCortoClave(clave: string): string {
+  return formatoDiaCorto.format(new Date(`${clave}T12:00:00Z`)).replace(/\./g, '');
+}

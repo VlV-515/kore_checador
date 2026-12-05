@@ -6,3 +6,6 @@ export * from './correo';
 export * from './invitacion';
 export * from './persona';
 export * from './checada';
+export * from './configuracion';
+export * from './registro';
+export * from './solicitud';

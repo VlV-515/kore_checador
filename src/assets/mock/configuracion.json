@@ -1,0 +1,6 @@
+{
+  "limiteSemanalHoras": 46,
+  "alertaJornadaHoras": 12,
+  "alertaSemanaSinConfirmar": true,
+  "retencionAnios": 2
+}

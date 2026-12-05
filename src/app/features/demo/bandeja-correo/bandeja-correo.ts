@@ -5,7 +5,7 @@ import { fechaHoraMx } from '../../../core/utils/fechas-mx';
 import { KButton, KDrawer, KIcon } from '../../../shared/k-components';
 import { DemoService } from '../demo.service';
 
-/** Botón flotante del demo con la bandeja de correo simulada (invitaciones y recuperación). */
+/** Bandeja de correo simulada del demo (invitaciones y recuperación); se abre desde la barra de demo. */
 @Component({
   selector: 'app-bandeja-correo',
   imports: [KButton, KDrawer, KIcon],

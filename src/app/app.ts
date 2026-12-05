@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { environment } from '../environments/environment';
-import { BandejaCorreo } from './features/demo/bandeja-correo/bandeja-correo';
+import { BarraDemo } from './features/demo/barra-demo/barra-demo';
 import { KToast } from './shared/k-components/k-toast/k-toast';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, KToast, BandejaCorreo],
+  imports: [RouterOutlet, KToast, BarraDemo],
   template: `
     <router-outlet />
     @if (demo) {
       @defer (on idle) {
-        <app-bandeja-correo />
+        <app-barra-demo />
       }
     }
     <k-toast />

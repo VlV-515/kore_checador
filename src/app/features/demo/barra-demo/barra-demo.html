@@ -1,0 +1,17 @@
+<div
+  class="fixed bottom-4 left-4 z-30 flex flex-wrap gap-2"
+  role="toolbar"
+  aria-label="Herramientas del demo"
+>
+  <k-button label="Correo demo" icon="inbox" color="secondary" (onClick)="abrirCorreo()" />
+  @if (auth.persona()) {
+    <k-button
+      label="Alterar checada"
+      icon="wand"
+      color="secondary"
+      [loading]="alterando()"
+      (onClick)="alterarChecada()"
+    />
+  }
+</div>
+<app-bandeja-correo />

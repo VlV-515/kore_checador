@@ -9,6 +9,7 @@ import { from, mergeMap, timer } from 'rxjs';
 import { API_PREFIJO } from '../core/http/api.config';
 import { ApiFalla } from './api-falla';
 import { ContextoPeticion, RespuestaMock } from './contexto';
+import { db } from './mock-db';
 import { resolverRuta } from './router';
 
 /** Latencia simulada de red (ms). */
@@ -36,6 +37,7 @@ async function despachar(
   query: URLSearchParams,
 ): Promise<HttpEvent<unknown>> {
   try {
+    await db.listo;
     const coincidencia = resolverRuta(req.method, camino);
     if (coincidencia === null) {
       throw new ApiFalla(404, 'NO_ENCONTRADO', `No existe la ruta ${req.method} ${camino}`);

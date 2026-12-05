@@ -1,0 +1,102 @@
+<div
+  class="overflow-x-auto rounded-k border border-line bg-surface focus-visible:outline-2 focus-visible:outline-ring"
+  role="region"
+  [attr.aria-label]="etiqueta()"
+  tabindex="0"
+>
+  <table class="w-full border-collapse text-sm" [attr.aria-busy]="loading() || null">
+    <caption class="sr-only">
+      {{
+        etiqueta()
+      }}
+    </caption>
+    <thead>
+      <tr class="border-b border-line bg-surface-2/60">
+        @for (col of columnas(); track col.clave) {
+          <th
+            scope="col"
+            class="px-4 py-2.5 text-xs font-medium tracking-wide whitespace-nowrap text-muted uppercase"
+            [class.text-right]="col.alinear === 'fin'"
+            [class.text-left]="col.alinear !== 'fin'"
+            [class.hidden]="col.ocultarEnMovil"
+            [class.sm:table-cell]="col.ocultarEnMovil"
+            [attr.aria-sort]="ariaSort(col)"
+          >
+            @if (col.ordenable) {
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-sm uppercase hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+                (click)="ordenar(col)"
+              >
+                {{ col.titulo }}
+                @switch (ariaSort(col)) {
+                  @case ('ascending') {
+                    <k-icon name="chevron-up" [size]="14" />
+                  }
+                  @case ('descending') {
+                    <k-icon name="chevron-down" [size]="14" />
+                  }
+                  @default {
+                    <k-icon name="chevron-down" [size]="14" class="opacity-30" />
+                  }
+                }
+              </button>
+            } @else if (col.tituloOculto) {
+              <span class="sr-only">{{ col.titulo }}</span>
+            } @else {
+              {{ col.titulo }}
+            }
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-line">
+      @if (loading() && !filas().length) {
+        @for (i of filasSkeleton; track i) {
+          <tr aria-hidden="true">
+            @for (col of columnas(); track col.clave) {
+              <td
+                class="px-4 py-3"
+                [class.hidden]="col.ocultarEnMovil"
+                [class.sm:table-cell]="col.ocultarEnMovil"
+              >
+                <span class="block h-4 animate-pulse rounded bg-surface-2"></span>
+              </td>
+            }
+          </tr>
+        }
+      } @else if (!filas().length) {
+        <tr>
+          <td class="px-4 py-10 text-center text-muted" [attr.colspan]="columnas().length">
+            <span class="flex flex-col items-center gap-2">
+              <k-icon name="inbox" [size]="28" />
+              {{ vacio() }}
+            </span>
+          </td>
+        </tr>
+      } @else {
+        @for (fila of filas(); track idDe(fila, $index); let i = $index) {
+          <tr class="transition-colors hover:bg-surface-2/50" [class.opacity-60]="loading()">
+            @for (col of columnas(); track col.clave) {
+              <td
+                class="px-4 py-3 align-middle text-fg"
+                [class.text-right]="col.alinear === 'fin'"
+                [class.hidden]="col.ocultarEnMovil"
+                [class.sm:table-cell]="col.ocultarEnMovil"
+              >
+                @if (plantillas().get(col.clave); as plantilla) {
+                  <ng-container
+                    [ngTemplateOutlet]="plantilla"
+                    [ngTemplateOutletContext]="{ $implicit: fila, indice: i }"
+                  />
+                } @else {
+                  {{ valor(fila, col.clave) }}
+                }
+              </td>
+            }
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>

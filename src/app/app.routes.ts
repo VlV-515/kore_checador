@@ -72,8 +72,7 @@ export const routes: Routes = [
       {
         path: 'checar',
         title: 'Checar · Kore Checador',
-        loadComponent: enConstruccion,
-        data: { titulo: 'Checar', entrega: 2 },
+        loadComponent: () => import('./features/checar/checar').then((m) => m.Checar),
       },
       {
         path: 'mi-registro',

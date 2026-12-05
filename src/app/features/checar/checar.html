@@ -1,0 +1,200 @@
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <h1 class="sr-only">Checar</h1>
+
+  <!-- Reloj y acción -->
+  <k-card [loading]="cargando() && !!jornada()">
+    <div class="flex flex-col items-center gap-4 py-2 text-center">
+      <div class="flex flex-col items-center gap-1">
+        <p class="text-sm text-muted first-letter:uppercase">{{ fecha() }}</p>
+        <p
+          class="font-mono text-5xl font-semibold tracking-tight text-fg tabular-nums sm:text-6xl"
+          aria-hidden="true"
+        >
+          {{ reloj() }}
+        </p>
+        <p class="sr-only">Hora del servidor: {{ reloj() }}</p>
+        <p class="text-xs text-muted">Hora del servidor · Ciudad de México</p>
+      </div>
+
+      @if (cargando() && !jornada()) {
+        <div
+          class="h-14 w-full max-w-sm animate-pulse rounded-k bg-surface-2"
+          aria-hidden="true"
+        ></div>
+        <span class="sr-only" role="status">Cargando tu jornada</span>
+      } @else if (error()) {
+        <div class="flex flex-col items-center gap-2" role="alert">
+          <p class="text-sm text-danger">No pudimos cargar tu jornada.</p>
+          <k-button
+            label="Intentar de nuevo"
+            color="secondary"
+            icon="refresh"
+            (onClick)="cargar()"
+          />
+        </div>
+      } @else if (jornada(); as j) {
+        <k-badge
+          [label]="estado().label"
+          [tono]="estado().tono"
+          [punto]="true"
+          [pulso]="j.estado !== 'fuera'"
+        />
+        <div class="grid w-full max-w-md gap-3" [class.sm:grid-cols-2]="j.permitidas.length > 1">
+          @for (tipo of j.permitidas; track tipo) {
+            <k-button
+              [label]="tipos[tipo].accion"
+              [color]="tipos[tipo].boton"
+              [icon]="tipos[tipo].icon"
+              size="xl"
+              [block]="true"
+              [loading]="enviando() === tipo"
+              [disabled]="!!enviando() && enviando() !== tipo"
+              (onClick)="registrar(tipo)"
+            />
+          }
+        </div>
+      }
+    </div>
+  </k-card>
+
+  @if (alertaJornada(); as alerta) {
+    <p
+      class="flex items-start gap-2 rounded-k border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-fg"
+      role="status"
+    >
+      <k-icon name="alert-triangle" [size]="18" class="mt-0.5 shrink-0 text-warning" />
+      {{ alerta }}
+    </p>
+  }
+
+  <!-- Horas -->
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <k-stat
+      class="col-span-2 sm:col-span-1"
+      label="Trabajado hoy"
+      [valor]="trabajado()"
+      detalle="Sin contar la comida"
+      icon="clock"
+      tono="info"
+      [loading]="cargando() && !jornada()"
+    />
+    <k-stat
+      label="Comida"
+      [valor]="comida()"
+      icon="coffee"
+      tono="special"
+      [loading]="cargando() && !jornada()"
+    />
+    <k-stat
+      label="Entrada"
+      [valor]="entrada()"
+      icon="log-in"
+      tono="success"
+      [loading]="cargando() && !jornada()"
+    />
+  </div>
+
+  <!-- Timeline -->
+  <k-card titulo="Hoy" descripcion="Toca una checada para ver su detalle" icon="list">
+    <k-timeline
+      [items]="items()"
+      [loading]="cargando() && !jornada()"
+      [seleccionable]="true"
+      etiqueta="Checadas de hoy"
+      vacio="Aún no registras checadas hoy."
+      (itemClick)="verDetalle($event)"
+    />
+  </k-card>
+
+  @if (demo) {
+    <details class="rounded-k border border-dashed border-accent/50 bg-accent/5 px-4 py-3 text-sm">
+      <summary class="cursor-pointer font-medium text-fg">
+        Modo demo · probar las reglas del servidor
+      </summary>
+      <p class="mt-2 text-muted">
+        Envía cualquier tipo de checada sin importar el estado: el servidor rechaza las secuencias
+        inválidas con 409.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        @for (tipo of todosLosTipos; track tipo) {
+          <k-button
+            [label]="tipos[tipo].label"
+            color="secondary"
+            size="sm"
+            [icon]="tipos[tipo].icon"
+            [disabled]="!!enviando()"
+            (onClick)="registrar(tipo)"
+          />
+        }
+      </div>
+    </details>
+  }
+</div>
+
+<k-drawer
+  [(abierto)]="detalleAbierto"
+  titulo="Detalle de la checada"
+  descripcion="Registro inalterable asignado por el servidor"
+>
+  @if (seleccionada(); as c) {
+    <dl class="flex flex-col gap-4 text-sm">
+      <div class="flex items-center justify-between gap-3">
+        <dt class="text-muted">Tipo</dt>
+        <dd>
+          <k-badge
+            [label]="tipos[c.tipo].label"
+            [tono]="tipos[c.tipo].tono"
+            [icon]="tipos[c.tipo].icon"
+          />
+        </dd>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <dt class="text-muted">Fecha y hora</dt>
+        <dd class="font-mono text-fg">
+          {{ fechaHoraMx(c.ts) }}:{{ horaMx(c.ts, true).slice(-2) }}
+        </dd>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <dt class="text-muted">Origen</dt>
+        <dd class="text-fg">{{ origenes[c.origen] }}</dd>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <dt class="text-muted">IP</dt>
+        <dd class="font-mono text-fg">{{ c.ip }}</dd>
+      </div>
+      <div>
+        <dt class="text-muted">Navegador (user-agent)</dt>
+        <dd class="mt-1 text-xs break-words text-fg">{{ c.userAgent }}</dd>
+      </div>
+      <div>
+        <dt class="text-muted">Hash (SHA-256)</dt>
+        <dd class="mt-1 rounded-k bg-surface-2 p-2 font-mono text-xs break-all text-fg">
+          {{ c.hash }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-muted">Hash anterior</dt>
+        <dd class="mt-1 rounded-k bg-surface-2 p-2 font-mono text-xs break-all text-muted">
+          {{ c.hashPrev }}
+        </dd>
+      </div>
+      @if (c.corrigeA) {
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-muted">Corrige a</dt>
+          <dd class="font-mono text-fg">{{ c.corrigeA }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="mt-5 flex items-start gap-2 text-xs text-muted">
+      <k-icon name="lock" [size]="14" class="mt-0.5 shrink-0" />
+      El hash encadena esta checada con la anterior: cualquier cambio rompería la cadena. Para
+      corregirla, crea una solicitud.
+    </p>
+  }
+  <k-button
+    kDrawerAcciones
+    label="Cerrar"
+    color="secondary"
+    (onClick)="detalleAbierto.set(false)"
+  />
+</k-drawer>

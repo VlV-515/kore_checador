@@ -29,6 +29,7 @@ Este documento es lo que implementará el backend Go de la Fase 2. En la Fase 1 
 | 401 | Sin token, token inválido o expirado (`SESION_EXPIRADA`) |
 | 403 | Rol sin permiso (`SIN_PERMISO`) |
 | 404 | Recurso inexistente (`NO_ENCONTRADO`) |
+| 405 | Método no soportado en una ruta existente (`METODO_NO_PERMITIDO`) |
 | 409 | Conflicto de estado (secuencia de checadas, duplicados) |
 | 422 | Validación de campos (`VALIDACION`, con `detalles` por campo) |
 | 500 | Error inesperado (`ERROR_INTERNO`) |

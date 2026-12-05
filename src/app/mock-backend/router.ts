@@ -1,3 +1,4 @@
+import { ApiFalla } from './api-falla';
 import { Handler } from './contexto';
 import { rutasSalud } from './handlers/salud.handler';
 
@@ -30,7 +31,7 @@ export function resolverRuta(
     const params: Record<string, string> = {};
     const coincide = patron.every((segmento, i) => {
       if (segmento.startsWith(':')) {
-        params[segmento.slice(1)] = decodeURIComponent(partes[i]);
+        params[segmento.slice(1)] = decodificar(partes[i]);
         return true;
       }
       return segmento === partes[i];
@@ -40,4 +41,12 @@ export function resolverRuta(
     if (ruta.metodo === metodo) return { ruta, params };
   }
   return caminoExiste ? 'metodo-no-permitido' : null;
+}
+
+function decodificar(segmento: string): string {
+  try {
+    return decodeURIComponent(segmento);
+  } catch {
+    throw new ApiFalla(400, 'RUTA_INVALIDA', 'La ruta contiene caracteres inválidos.');
+  }
 }

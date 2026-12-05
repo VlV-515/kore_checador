@@ -30,6 +30,11 @@ describe('mockBackendInterceptor', () => {
 });
 
 describe('resolverRuta', () => {
+  it('distingue ruta inexistente de método no permitido', () => {
+    expect(resolverRuta('POST', '/salud')).toBe('metodo-no-permitido');
+    expect(resolverRuta('GET', '/nada')).toBeNull();
+  });
+
   it('extrae parámetros de la ruta', () => {
     const rutas = [
       {

@@ -21,10 +21,10 @@ export const LATENCIA_MAX = 600;
  */
 export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   const url = new URL(req.urlWithParams, 'http://mock.local');
-  const indice = url.pathname.indexOf(`${API_PREFIJO}/`);
-  if (indice === -1) return next(req);
+  const esApi = url.pathname === API_PREFIJO || url.pathname.startsWith(`${API_PREFIJO}/`);
+  if (!esApi) return next(req);
 
-  const camino = url.pathname.slice(indice + API_PREFIJO.length);
+  const camino = url.pathname.slice(API_PREFIJO.length) || '/';
   const latencia = LATENCIA_MIN + Math.random() * (LATENCIA_MAX - LATENCIA_MIN);
 
   return timer(latencia).pipe(mergeMap(() => from(despachar(req, camino, url.searchParams))));
@@ -41,20 +41,21 @@ async function despachar(
       throw new ApiFalla(404, 'NO_ENCONTRADO', `No existe la ruta ${req.method} ${camino}`);
     }
     if (coincidencia === 'metodo-no-permitido') {
-      throw new ApiFalla(404, 'METODO_NO_PERMITIDO', `Método ${req.method} no soportado`);
+      throw new ApiFalla(405, 'METODO_NO_PERMITIDO', `Método ${req.method} no soportado`);
     }
     const ctx: ContextoPeticion = {
       metodo: req.method,
       ruta: camino,
       params: coincidencia.params,
       query,
-      cuerpo: req.body,
+      // Un JSON real nunca comparte referencias: se clona entrada y salida.
+      cuerpo: req.body === null ? null : structuredClone(req.body),
       headers: req.headers,
     };
     const respuesta: RespuestaMock = await coincidencia.ruta.handler(ctx);
     return new HttpResponse({
       status: respuesta.status,
-      body: respuesta.cuerpo ?? null,
+      body: respuesta.cuerpo === undefined ? null : structuredClone(respuesta.cuerpo),
       url: req.urlWithParams,
     });
   } catch (error) {

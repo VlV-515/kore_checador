@@ -1,7 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { KButton } from '../k-button/k-button';
 
-/** Paginación de listas `{ pagina, tamanoPagina, total }` con "anterior" y "siguiente". */
+/**
+ * Paginación de listas `{ pagina, tamanoPagina, total }` con "anterior" y "siguiente". Mientras carga (`disabled`) los
+ * botones ignoran el clic sin perder el foco; si el botón enfocado queda deshabilitado (primera o última página), el
+ * foco pasa al otro.
+ */
 @Component({
   selector: 'k-pagination',
   imports: [KButton],
@@ -20,19 +33,19 @@ import { KButton } from '../k-button/k-button';
           color="secondary"
           size="sm"
           icon="chevron-left"
-          [disabled]="pagina() <= 1 || disabled()"
-          (onClick)="ir(pagina() - 1)"
+          [disabled]="actual() <= 1"
+          (onClick)="ir(actual() - 1)"
         />
-        <span class="text-sm text-muted tabular-nums"
-          >Página {{ pagina() }} de {{ paginas() }}</span
+        <span class="text-sm text-muted tabular-nums" tabindex="-1"
+          >Página {{ actual() }} de {{ paginas() }}</span
         >
         <k-button
           label="Siguiente"
           color="secondary"
           size="sm"
           icon="chevron-right"
-          [disabled]="pagina() >= paginas() || disabled()"
-          (onClick)="ir(pagina() + 1)"
+          [disabled]="actual() >= paginas()"
+          (onClick)="ir(actual() + 1)"
         />
       </div>
     </nav>
@@ -51,14 +64,38 @@ export class KPagination {
   protected readonly paginas = computed(() =>
     Math.max(1, Math.ceil(this.total() / Math.max(1, this.tamanoPagina()))),
   );
+  /** Página acotada al rango válido (la lista pudo encogerse). */
+  protected readonly actual = computed(() => Math.min(Math.max(1, this.pagina()), this.paginas()));
   protected readonly desde = computed(() =>
-    this.total() ? (this.pagina() - 1) * this.tamanoPagina() + 1 : 0,
+    this.total() ? (this.actual() - 1) * this.tamanoPagina() + 1 : 0,
   );
   protected readonly hasta = computed(() =>
-    Math.min(this.total(), this.pagina() * this.tamanoPagina()),
+    Math.min(this.total(), this.actual() * this.tamanoPagina()),
   );
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private teniaFoco = false;
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.pagina();
+      this.paginas();
+      if (!this.teniaFoco) return;
+      this.teniaFoco = false;
+      const activo = document.activeElement;
+      if (activo && this.host.contains(activo) && !(activo as HTMLButtonElement).disabled) return;
+      const destino =
+        this.host.querySelector<HTMLElement>('button:not([disabled])') ??
+        this.host.querySelector<HTMLElement>('span[tabindex]');
+      destino?.focus();
+    });
+  }
+
   protected ir(pagina: number): void {
-    this.paginaChange.emit(Math.min(Math.max(1, pagina), this.paginas()));
+    if (this.disabled()) return;
+    const destino = Math.min(Math.max(1, pagina), this.paginas());
+    if (destino === this.actual()) return;
+    this.teniaFoco = this.host.contains(document.activeElement);
+    this.paginaChange.emit(destino);
   }
 }

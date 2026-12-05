@@ -57,7 +57,7 @@ export class Areas {
   protected readonly editada = signal<Area | null>(null);
   protected readonly enviando = signal(false);
   protected readonly formulario = inject(NonNullableFormBuilder).group({
-    clave: ['', [Validators.required, Validators.pattern(/^[A-Za-zÑñ]{2,6}$/)]],
+    clave: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2,6}$/)]],
     nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
   });
 

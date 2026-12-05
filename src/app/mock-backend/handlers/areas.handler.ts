@@ -33,7 +33,7 @@ function crear(ctx: ContextoPeticion) {
   const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim() : '';
   const detalles: Record<string, string> = {};
   if (!CLAVE.test(clave)) detalles['clave'] = 'De 2 a 6 letras, sin espacios';
-  if (nombre.length < 2) detalles['nombre'] = 'Escribe el nombre del área';
+  if (nombre.length < 2 || nombre.length > 60) detalles['nombre'] = 'De 2 a 60 caracteres';
   if (Object.keys(detalles).length) {
     throw new ApiFalla(422, 'VALIDACION', 'Revisa los campos marcados.', detalles);
   }
@@ -54,9 +54,9 @@ function actualizar(ctx: ContextoPeticion) {
   if (!area) throw new ApiFalla(404, 'NO_ENCONTRADO', 'El área no existe.');
   const datos = (ctx.cuerpo ?? {}) as ActualizarAreaRequest;
   const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim() : undefined;
-  if (nombre !== undefined && nombre.length < 2) {
+  if (nombre !== undefined && (nombre.length < 2 || nombre.length > 60)) {
     throw new ApiFalla(422, 'VALIDACION', 'Revisa los campos marcados.', {
-      nombre: 'Escribe el nombre del área',
+      nombre: 'De 2 a 60 caracteres',
     });
   }
   if (datos.activa === false && area.activa && personasEn(area.id)) {

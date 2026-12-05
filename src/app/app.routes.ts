@@ -1,17 +1,130 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { authGuard, sinSesionGuard } from './core/auth/auth.guard';
+import { AuthService } from './core/auth/auth.service';
+import { roleGuard } from './core/auth/role.guard';
 import { PublicLayout } from './layout/public-layout/public-layout';
+
+const enConstruccion = () =>
+  import('./features/en-construccion/en-construccion').then((m) => m.EnConstruccion);
 
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    redirectTo: () => {
+      const auth = inject(AuthService);
+      return auth.autenticado() ? auth.rutaInicio() : '/login';
+    },
+  },
+  {
+    path: '',
     component: PublicLayout,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'componentes' },
+      {
+        path: 'login',
+        title: 'Iniciar sesión · Kore Checador',
+        canActivate: [sinSesionGuard],
+        loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+      },
+      {
+        path: 'recuperar',
+        title: 'Recuperar contraseña · Kore Checador',
+        canActivate: [sinSesionGuard],
+        loadComponent: () => import('./features/auth/recuperar/recuperar').then((m) => m.Recuperar),
+      },
+      {
+        path: 'restablecer/:token',
+        title: 'Nueva contraseña · Kore Checador',
+        loadComponent: () =>
+          import('./features/auth/restablecer/restablecer').then((m) => m.Restablecer),
+      },
+      {
+        path: 'activar/:token',
+        title: 'Activar cuenta · Kore Checador',
+        loadComponent: () =>
+          import('./features/auth/activar-cuenta/activar-cuenta').then((m) => m.ActivarCuenta),
+      },
+      {
+        path: 'aviso-privacidad',
+        title: 'Aviso de privacidad · Kore Checador',
+        loadComponent: () =>
+          import('./features/legal/aviso-privacidad/aviso-privacidad').then(
+            (m) => m.AvisoPrivacidad,
+          ),
+      },
       {
         path: 'componentes',
         title: 'Componentes · Kore Checador',
         loadComponent: () =>
           import('./features/componentes/componentes').then((m) => m.Componentes),
+      },
+    ],
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
+    children: [
+      {
+        path: 'checar',
+        title: 'Checar · Kore Checador',
+        loadComponent: enConstruccion,
+        data: { titulo: 'Checar', entrega: 2 },
+      },
+      {
+        path: 'mi-registro',
+        title: 'Mi registro · Kore Checador',
+        loadComponent: enConstruccion,
+        data: { titulo: 'Mi registro', entrega: 3 },
+      },
+      {
+        path: 'mis-solicitudes',
+        title: 'Mis solicitudes · Kore Checador',
+        loadComponent: enConstruccion,
+        data: { titulo: 'Mis solicitudes', entrega: 3 },
+      },
+      {
+        path: 'admin',
+        canActivate: [roleGuard('admin')],
+        children: [
+          {
+            path: '',
+            title: 'Tablero · Kore Checador',
+            loadComponent: enConstruccion,
+            data: { titulo: 'Tablero', entrega: 4 },
+          },
+          {
+            path: 'personas',
+            title: 'Personas · Kore Checador',
+            loadComponent: enConstruccion,
+            data: { titulo: 'Personas y áreas', entrega: 5 },
+          },
+          {
+            path: 'registros',
+            title: 'Registros · Kore Checador',
+            loadComponent: enConstruccion,
+            data: { titulo: 'Registros', entrega: 6 },
+          },
+          {
+            path: 'solicitudes',
+            title: 'Solicitudes · Kore Checador',
+            loadComponent: enConstruccion,
+            data: { titulo: 'Solicitudes', entrega: 6 },
+          },
+          {
+            path: 'bitacora',
+            title: 'Bitácora · Kore Checador',
+            loadComponent: enConstruccion,
+            data: { titulo: 'Bitácora', entrega: 7 },
+          },
+          {
+            path: 'configuracion',
+            title: 'Configuración · Kore Checador',
+            loadComponent: enConstruccion,
+            data: { titulo: 'Configuración', entrega: 7 },
+          },
+        ],
       },
     ],
   },

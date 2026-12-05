@@ -31,3 +31,8 @@ export interface CrearSolicitudRequest {
   motivo: string;
   checadaId?: string;
 }
+
+/** `POST /solicitudes/:id/aprobar` (comentario opcional) y `/rechazar` (comentario obligatorio). */
+export interface ResolverSolicitudRequest {
+  comentario?: string;
+}

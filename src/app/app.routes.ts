@@ -5,9 +5,6 @@ import { AuthService } from './core/auth/auth.service';
 import { roleGuard } from './core/auth/role.guard';
 import { PublicLayout } from './layout/public-layout/public-layout';
 
-const enConstruccion = () =>
-  import('./features/en-construccion/en-construccion').then((m) => m.EnConstruccion);
-
 export const routes: Routes = [
   {
     path: '',
@@ -124,14 +121,16 @@ export const routes: Routes = [
           {
             path: 'bitacora',
             title: 'Bitácora · Kore Checador',
-            loadComponent: enConstruccion,
-            data: { titulo: 'Bitácora', entrega: 7 },
+            loadComponent: () =>
+              import('./features/admin/bitacora/bitacora').then((m) => m.BitacoraPagina),
           },
           {
             path: 'configuracion',
             title: 'Configuración · Kore Checador',
-            loadComponent: enConstruccion,
-            data: { titulo: 'Configuración', entrega: 7 },
+            loadComponent: () =>
+              import('./features/admin/configuracion/configuracion').then(
+                (m) => m.ConfiguracionPagina,
+              ),
           },
         ],
       },

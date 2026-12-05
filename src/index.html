@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="es-MX" data-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <title>KoreChecador</title>
+    <title>Kore Checador</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Checador remoto para el registro electrónico de jornada (demo)." />
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      // Aplica el tema antes de pintar para evitar el destello de tema equivocado.
+      (function () {
+        var tema = null;
+        try {
+          tema = localStorage.getItem('kore-checador.tema');
+        } catch (e) {}
+        if (tema !== 'light' && tema !== 'dark') {
+          tema = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', tema);
+      })();
+    </script>
   </head>
   <body>
     <app-root></app-root>

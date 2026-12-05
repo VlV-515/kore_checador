@@ -1,3 +1,171 @@
-/* You can add global styles to this file, and also import other style files */
-
+/*
+ * Kore Checador — estilos globales.
+ * Tokens semánticos Ayu (paleta oficial del paquete `ayu`, MIT):
+ *   noche = Ayu Dark Bordered (default) · día = Ayu Light.
+ * Capas: primitivos Ayu (--ayu-*) → semánticos (--k-*) → utilidades Tailwind (@theme inline).
+ * Los colores de texto de estado en día se oscurecen sobre el mismo tono para cumplir WCAG AA (≥ 4.5:1);
+ * ver docs/decisiones.md (ADR-003).
+ */
 @import 'tailwindcss';
+/* CDK overlay y a11y (sin Angular Material) */
+@import '@angular/cdk/overlay-prebuilt.css';
+@import '@angular/cdk/a11y-prebuilt.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---------- Primitivos Ayu ---------- */
+:root {
+  /* Ayu Dark (bordered) */
+  --ayu-dark-bg: #0d1017;
+  --ayu-dark-panel: #0f131a;
+  --ayu-dark-panel-2: #141821;
+  --ayu-dark-line: #1b1f29;
+  --ayu-dark-line-strong: #2d3240;
+  --ayu-dark-fg: #bfbdb6;
+  --ayu-dark-gutter: #565b66;
+  --ayu-dark-accent: #e6b450;
+  --ayu-dark-tag: #59c2ff;
+  --ayu-dark-string: #aad94c;
+  --ayu-dark-keyword: #ff8f40;
+  --ayu-dark-markup: #f07178;
+  --ayu-dark-constant: #d2a6ff;
+
+  /* Ayu Light */
+  --ayu-light-bg: #f8f9fa;
+  --ayu-light-panel: #ffffff;
+  --ayu-light-panel-2: #f0f2f4;
+  --ayu-light-line: #e4e7ea;
+  --ayu-light-line-strong: #c9ced4;
+  --ayu-light-fg: #5c6166;
+  --ayu-light-gutter: #8a9199;
+  --ayu-light-accent: #ffaa33;
+  --ayu-light-entity: #399ee6;
+  --ayu-light-string: #86b300;
+  --ayu-light-keyword: #fa8d3e;
+  --ayu-light-error: #e65050;
+  --ayu-light-constant: #a37acc;
+}
+
+/* ---------- Semánticos: noche (default) ---------- */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --k-bg: var(--ayu-dark-bg);
+  --k-surface: var(--ayu-dark-panel);
+  --k-surface-2: var(--ayu-dark-panel-2);
+  --k-line: var(--ayu-dark-line);
+  --k-line-strong: var(--ayu-dark-line-strong);
+  --k-fg: var(--ayu-dark-fg);
+  /* gutter Ayu (#565B66) no llega a AA para texto: se aclara sobre el mismo tono */
+  --k-muted: #7d8391;
+  --k-accent: var(--ayu-dark-accent);
+  --k-accent-fg: var(--ayu-dark-accent);
+  --k-on-accent: var(--ayu-dark-bg);
+  --k-ring: var(--ayu-dark-accent);
+  --k-info: var(--ayu-dark-tag);
+  --k-success: var(--ayu-dark-string);
+  --k-warning: var(--ayu-dark-keyword);
+  --k-danger: var(--ayu-dark-markup);
+  --k-special: var(--ayu-dark-constant);
+  --k-on-status: var(--ayu-dark-bg);
+  --k-overlay: rgb(5 7 10 / 0.72);
+}
+
+/* ---------- Semánticos: día ---------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --k-bg: var(--ayu-light-bg);
+  --k-surface: var(--ayu-light-panel);
+  --k-surface-2: var(--ayu-light-panel-2);
+  --k-line: var(--ayu-light-line);
+  --k-line-strong: var(--ayu-light-line-strong);
+  --k-fg: var(--ayu-light-fg);
+  --k-muted: #697078;
+  --k-accent: var(--ayu-light-accent);
+  --k-accent-fg: #a35f00;
+  --k-on-accent: #1f2430;
+  --k-ring: #a35f00;
+  --k-info: #1773b4;
+  --k-success: #5a7800;
+  --k-warning: #b64f05;
+  --k-danger: #da1f1f;
+  --k-special: #8955be;
+  --k-on-status: #ffffff;
+  --k-overlay: rgb(31 36 48 / 0.45);
+}
+
+/* ---------- Utilidades Tailwind ---------- */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--k-bg);
+  --color-surface: var(--k-surface);
+  --color-surface-2: var(--k-surface-2);
+  --color-line: var(--k-line);
+  --color-line-strong: var(--k-line-strong);
+  --color-fg: var(--k-fg);
+  --color-muted: var(--k-muted);
+  --color-accent: var(--k-accent);
+  --color-accent-fg: var(--k-accent-fg);
+  --color-on-accent: var(--k-on-accent);
+  --color-ring: var(--k-ring);
+  --color-info: var(--k-info);
+  --color-success: var(--k-success);
+  --color-warning: var(--k-warning);
+  --color-danger: var(--k-danger);
+  --color-special: var(--k-special);
+  --color-on-status: var(--k-on-status);
+  --color-overlay: var(--k-overlay);
+
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --radius-k: 0.5rem;
+  --radius-k-lg: 0.75rem;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    background-color: var(--k-bg);
+    color: var(--k-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--k-line);
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--k-accent) 35%, transparent);
+  }
+
+  a {
+    color: var(--k-info);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--k-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

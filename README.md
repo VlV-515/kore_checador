@@ -14,6 +14,9 @@
 
 ### [▶ Ver demo en vivo](https://vlv-515.github.io/kore_checador/)
 
+¿Lo vas a presentar? Lee el [documento ejecutivo](docs/documento-ejecutivo.md) (qué es, por qué, seguridad, Slack y
+correos) y sigue el [guion de 10 minutos](docs/guion-presentacion.md).
+
 | Rol            | Correo                    | Qué ve                                                              |
 | -------------- | ------------------------- | ------------------------------------------------------------------- |
 | Administración | `admin@demo.kore.test`    | Tablero, personas, solicitudes, registros, bitácora y configuración |

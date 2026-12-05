@@ -1,5 +1,8 @@
 # Guion de presentación (10 minutos)
 
+Para el contexto completo (por qué, seguridad, Slack, correos y siguientes pasos) ver el
+[documento ejecutivo](documento-ejecutivo.md).
+
 Demo en vivo: https://vlv-515.github.io/kore_checador/ — todo corre en el navegador con datos ficticios. La base
 simulada vive en memoria: **recargar la página la reinicia** (útil para empezar limpio; o usa **Demo → Reiniciar demo** en la barra
 inferior).

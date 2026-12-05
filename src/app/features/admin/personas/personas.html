@@ -8,20 +8,27 @@
   </div>
 
   <form
-    class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+    class="grid grid-cols-2 gap-3 lg:grid-cols-4"
     [formGroup]="filtros"
     role="search"
     aria-label="Filtrar personas"
     (submit)="$event.preventDefault()"
   >
     <k-input
+      class="col-span-2 lg:col-span-1"
       label="Buscar"
       formControlName="busqueda"
       icon="search"
       placeholder="Nombre o correo"
       [hideError]="true"
     />
-    <k-select label="Área" [options]="opcionesArea()" formControlName="areaId" [hideError]="true" />
+    <k-select
+      class="col-span-2 lg:col-span-1"
+      label="Área"
+      [options]="opcionesArea()"
+      formControlName="areaId"
+      [hideError]="true"
+    />
     <k-select label="Rol" [options]="opcionesRol" formControlName="rol" [hideError]="true" />
     <k-select
       label="Estado"
@@ -61,8 +68,8 @@
     >
       <ng-template kCelda="nombre" let-fila>
         <div class="flex min-w-0 items-center gap-3">
-          <k-avatar [nombre]="fila.nombre" size="sm" />
-          <div class="min-w-0">
+          <span class="hidden sm:block"><k-avatar [nombre]="fila.nombre" size="sm" /></span>
+          <div class="max-w-44 min-w-0 sm:max-w-xs">
             <p class="truncate font-medium text-fg">
               {{ fila.nombre }}
               @if (esYo(fila)) {
@@ -90,7 +97,7 @@
             <k-badge [label]="estadoDe(fila).label" [tono]="estadoDe(fila).tono" />
           }
           @if (fila.invitacion; as inv) {
-            <span class="text-xs whitespace-nowrap text-muted">
+            <span class="text-xs text-muted sm:whitespace-nowrap">
               {{ inv.estado === 'vencida' ? 'Venció' : 'Vence' }} {{ fechaHoraMx(inv.expiraEn) }}
             </span>
           }

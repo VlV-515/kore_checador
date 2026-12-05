@@ -88,10 +88,12 @@ export class Checar {
 
   protected readonly etiquetaTrabajado = computed(() => {
     this.minuto();
-    const entrada = this.entradaAbierta();
-    return entrada && diaClaveMx(entrada.ts) !== diaClaveMx(this.ahoraMs())
+    const entrada =
+      this.entradaAbierta() ?? this.jornada()?.checadas.find((c) => c.tipo === 'ENTRADA');
+    if (!entrada || diaClaveMx(entrada.ts) === diaClaveMx(this.ahoraMs())) return 'Trabajado hoy';
+    return this.entradaAbierta()
       ? 'Jornada abierta'
-      : 'Trabajado hoy';
+      : `Jornada del ${fechaMx(entrada.ts).slice(0, 6)}`;
   });
   protected readonly trabajado = computed(() => formatoHHMM(this.resumen()?.trabajados ?? 0));
   protected readonly comida = computed(() => formatoHHMM(this.resumen()?.comida ?? 0));

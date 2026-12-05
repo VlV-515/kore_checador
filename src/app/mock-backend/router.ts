@@ -1,11 +1,13 @@
 import { ApiFalla } from './api-falla';
 import { Handler } from './contexto';
+import { rutasAreas } from './handlers/areas.handler';
 import { rutasAuth } from './handlers/auth.handler';
 import { rutasChecadas } from './handlers/checadas.handler';
 import { rutasDemo } from './handlers/demo.handler';
 import { rutasRegistro } from './handlers/registro.handler';
 import { rutasSalud } from './handlers/salud.handler';
 import { rutasSolicitudes } from './handlers/solicitudes.handler';
+import { rutasTablero } from './handlers/tablero.handler';
 
 export interface Ruta {
   metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -21,6 +23,8 @@ export const RUTAS: Ruta[] = [
   ...rutasChecadas,
   ...rutasRegistro,
   ...rutasSolicitudes,
+  ...rutasAreas,
+  ...rutasTablero,
   ...rutasDemo,
 ];
 

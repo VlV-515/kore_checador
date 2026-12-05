@@ -54,4 +54,19 @@ describe('horas', () => {
     expect(formatoHoras(45)).toBe('45 min');
     expect(formatoHHMM(425)).toBe('07:05');
   });
+
+  it('cierra como incompleta una jornada sin salida al llegar otra entrada', () => {
+    const [vieja, nueva] = agruparJornadas(
+      [
+        checada('ENTRADA', '2026-12-01T15:00:00.000Z'),
+        checada('ENTRADA', '2026-12-04T15:00:00.000Z'),
+      ],
+      new Date('2026-12-04T16:00:00.000Z'),
+    );
+    expect(vieja.abierta).toBe(false);
+    expect(vieja.incompleta).toBe(true);
+    expect(vieja.minutosTrabajados).toBe(0);
+    expect(nueva.abierta).toBe(true);
+    expect(nueva.minutosTrabajados).toBe(60);
+  });
 });

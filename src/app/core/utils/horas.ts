@@ -26,6 +26,8 @@ export interface Jornada {
   dia: string;
   checadas: Checada[];
   abierta: boolean;
+  /** Le faltó la SALIDA (llegó otra ENTRADA): no suma el tramo sin cerrar. */
+  incompleta?: boolean;
   minutosTrabajados: number;
   minutosComida: number;
 }
@@ -56,7 +58,11 @@ export function agruparJornadas(
   for (const c of checadas) {
     const t = new Date(c.ts).getTime();
     if (c.tipo === 'ENTRADA') {
-      if (actual?.abierta) cerrarTramo(t);
+      if (actual?.abierta) {
+        // Jornada sin SALIDA: se cierra como incompleta, sin sumar horas hasta la nueva ENTRADA.
+        actual.abierta = false;
+        actual.incompleta = true;
+      }
       actual = {
         dia: diaClaveMx(c.ts),
         checadas: [c],

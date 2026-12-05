@@ -9,3 +9,10 @@ export interface Configuracion {
   /** Años que se conserva el registro (art. 804 LFT: el último año y uno más). */
   retencionAnios: number;
 }
+
+/** Rangos válidos de la configuración (los valida el servidor). */
+export const RANGOS_CONFIGURACION = {
+  limiteSemanalHoras: { min: 1, max: 48 },
+  alertaJornadaHoras: { min: 1, max: 24 },
+  retencionAnios: { min: 2, max: 10 },
+} as const;

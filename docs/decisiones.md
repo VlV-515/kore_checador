@@ -239,3 +239,12 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 
 - **Decisión:** `GET /registros` acepta hasta 93 días (un trimestre) para acotar la respuesta y el PDF; la UI explica el
   límite antes de pedir. Para periodos más largos se exporta por partes.
+
+## ADR-035 · Corregir una semana ya confirmada (Entrega 6)
+
+- **Contexto:** la confirmación semanal es la firma de la persona sobre sus horas; una corrección aprobada después
+  puede cambiarlas.
+- **Decisión:** no se bloquea (la corrección puede ser justo lo que la persona pidió), pero la confirmación conserva
+  la foto de sus horas (`minutosConfirmados`) y `GET /registros` devuelve también `minutosActuales`. Registros, el CSV y
+  el PDF marcan la semana como "corregida después de confirmar". La persona puede volver a confirmarla cuando exista esa
+  función (fuera de la Fase 1).

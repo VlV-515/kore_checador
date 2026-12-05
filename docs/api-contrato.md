@@ -377,6 +377,8 @@ Solo para `admin` (403 `SIN_PERMISO` para empleados). Resolver una solicitud **n
 - **Body:** `ResolverSolicitudRequest` `{ comentario? }` (opcional, máximo 500 caracteres).
 - **Response 200:** `Solicitud` en `aprobada` con `resueltaPor`, `resueltaEn`, `comentario?` y `checadaCreadaId`.
 - **Reglas:**
+  - Se permite aunque la semana ya esté confirmada: la confirmación conserva sus horas y Registros marca la diferencia
+    (ADR-035).
   - Crea una checada nueva con el `tipo` y el `ts` propuestos, `origen: 'web'`, la IP y el user-agent del admin que
     aprueba, y `corrigeA` = la checada corregida (si la solicitud es de corrección). Se agrega al final de la cadena de
     hashes de la persona, así que la cadena sigue verificando. La original se conserva y deja de contar (`vigentes()`).
@@ -391,6 +393,8 @@ Solo para `admin` (403 `SIN_PERMISO` para empleados). Resolver una solicitud **n
 
 - **Body:** `ResolverSolicitudRequest` `{ comentario }`: obligatorio, 5 a 500 caracteres (la persona necesita saber por qué).
 - **Response 200:** `Solicitud` en `rechazada`. Bitácora: `solicitud.rechazada`.
+- **Reglas:** comparte la cola por persona con aprobar: si llegan las dos a la vez, gana la primera y la otra recibe
+  409 `SOLICITUD_RESUELTA`.
 - **Errores:** 404 `NO_ENCONTRADO`, 409 `SOLICITUD_RESUELTA`, 422 `VALIDACION` (`detalles.comentario`).
 
 ### `GET /api/v1/registros`
@@ -400,10 +404,16 @@ Solo para `admin` (403 `SIN_PERMISO` para empleados). Resolver una solicitud **n
 - **Response 200:** `RegistrosPeriodo` `{ desde, hasta, generadoEn, personas: RegistroPersona[] }`. Cada
   `RegistroPersona` trae `personaId, nombre, correo, areaId, areaNombre, estado, minutosTotales`, `dias` (horas por día,
   misma regla que el registro semanal), `checadas` (todas, incluidas las reemplazadas, como `ChecadaRegistro` con
-  `corregidaPor?` y `solicitudId?`), `semanas` (lunes del periodo con `confirmadaEn?` y `minutosConfirmados?`) y
+  `corregidaPor?` y `solicitudId?`), `semanas` (lunes del periodo con `confirmadaEn?`, `minutosConfirmados?` y, si está confirmada, `minutosActuales?`:
+  si difieren, una corrección aprobada cambió la semana después de confirmarla; ADR-035) y
   `solicitudes` del periodo.
-- **Reglas:** incluye personas `activo` y, de `baja`, solo las que tienen checadas en el periodo; nunca `invitado`.
-  Orden por nombre.
+- **Reglas:**
+  - Nunca incluye personas `invitado` (con su `personaId`, la lista sale vacía). Sin `personaId`: personas `activo` y,
+    de `baja`, solo las que tienen checadas en el periodo; con `personaId` de una `baja`, sale aunque no tenga checadas.
+    Orden por nombre.
+  - Las horas de una jornada cuentan en el día de su ENTRADA (igual que Mi registro), pero `checadas` trae las del
+    periodo por su propio `ts`: la salida de una jornada que cruza la medianoche del último día queda fuera de
+    `checadas` aunque sus horas cuenten.
 - **Errores:** 422 `VALIDACION` con `detalles` (`desde`, `hasta`, `personaId`, `areaId`).
 
 ### Exportación (cliente)

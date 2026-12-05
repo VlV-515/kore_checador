@@ -1,14 +1,14 @@
 <k-modal
   [(abierto)]="abierto"
-  titulo="#checador · chat simulado"
-  descripcion="Escribe un comando como lo harías en el chat del equipo. Solo tú ves las respuestas del bot."
+  titulo="Simulación de Slack · /checar"
+  descripcion="Así checaría tu equipo desde Slack, con comandos escritos en cualquier canal. Kore Checador no tiene un chat propio: esto imita la app de Slack del checador. Solo tú ves las respuestas del bot."
   tamano="md"
 >
   <div
     #lista
     role="log"
     aria-live="polite"
-    aria-label="Mensajes del chat"
+    aria-label="Mensajes de la simulación de Slack"
     class="flex max-h-80 min-h-48 flex-col gap-3 overflow-y-auto"
   >
     @for (m of mensajes(); track m.id) {

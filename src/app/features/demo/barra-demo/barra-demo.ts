@@ -11,21 +11,21 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { esFallaTransitoria } from '../../../core/http/error.interceptor';
 import { fechaHoraMx, horaMx } from '../../../core/utils/fechas-mx';
-import { KButton, KIcon, KMenu, KMenuItem, ToastService } from '../../../shared/k-components';
+import { KIcon, KMenu, KMenuItem, ToastService } from '../../../shared/k-components';
 import { BandejaCorreo } from '../bandeja-correo/bandeja-correo';
 import { DemoService } from '../demo.service';
 import { SlackChat } from '../slack/slack-chat';
 import { USUARIOS_DEMO } from '../usuarios-demo';
 
-type AccionDemo = 'admin' | 'empleado' | 'correo' | 'alterar' | 'reiniciar';
+type AccionDemo = 'admin' | 'empleado' | 'slack' | 'correo' | 'alterar' | 'reiniciar';
 
 /**
- * Barra flotante del demo (solo con `environment.demo`): chat simulado, cambiar de usuario, correo simulado, alterar
+ * Barra flotante del demo (solo con `environment.demo`): simulación de Slack, cambiar de usuario, correo simulado, alterar
  * una checada y reiniciar los datos.
  */
 @Component({
   selector: 'app-barra-demo',
-  imports: [KButton, KIcon, KMenu, BandejaCorreo, SlackChat],
+  imports: [KIcon, KMenu, BandejaCorreo, SlackChat],
   templateUrl: './barra-demo.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,7 +47,12 @@ export class BarraDemo {
       items.push({ valor: 'admin', label: 'Entrar como administración', icon: 'shield' });
     if (!persona || persona.correo !== USUARIOS_DEMO[1].correo)
       items.push({ valor: 'empleado', label: 'Entrar como empleada demo', icon: 'user' });
-    items.push({ valor: 'correo', label: 'Abrir correo demo', icon: 'inbox' });
+    if (persona) items.push({ valor: 'slack', label: 'Simular Slack (/checar)', icon: 'message' });
+    items.push({
+      valor: 'correo',
+      label: 'Simular correos (invitación y contraseña)',
+      icon: 'inbox',
+    });
     if (persona) items.push({ valor: 'alterar', label: 'Alterar una checada', icon: 'wand' });
     items.push({ valor: 'reiniciar', label: 'Reiniciar demo', icon: 'refresh', peligro: true });
     return items;
@@ -59,6 +64,8 @@ export class BarraDemo {
         return this.entrarComo(0);
       case 'empleado':
         return this.entrarComo(1);
+      case 'slack':
+        return this.chatAbierto.set(true);
       case 'correo':
         return this.bandeja().abrir();
       case 'alterar':

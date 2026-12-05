@@ -38,7 +38,7 @@ export const COMANDOS_SLACK = [
 ];
 
 /**
- * Chat simulado (estilo mensajería de equipo, sin la marca de ningún producto): `/checar entrada|salida|comida|estado`
+ * Simulación del comando de Slack (sin logo ni colores de Slack; la app no tiene chat propio): `/checar entrada|salida|comida|estado`
  * registra con `origen: 'slack'` y el bot responde solo a quien escribió.
  */
 @Component({

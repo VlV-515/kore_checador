@@ -1,8 +1,4 @@
-<div
-  class="fixed bottom-4 left-4 z-30 flex flex-wrap items-center gap-2"
-  role="toolbar"
-  aria-label="Herramientas del demo"
->
+<div class="fixed bottom-4 left-4 z-30" role="toolbar" aria-label="Herramientas del demo">
   <k-menu
     label="Herramientas del demo"
     alinear="inicio"
@@ -17,14 +13,6 @@
       <k-icon name="chevron-up" [size]="16" class="text-muted" />
     </span>
   </k-menu>
-  @if (auth.persona()) {
-    <k-button
-      label="Abrir chat"
-      icon="message"
-      color="secondary"
-      (onClick)="chatAbierto.set(true)"
-    />
-  }
 </div>
 <app-bandeja-correo />
 <app-slack-chat [(abierto)]="chatAbierto" />

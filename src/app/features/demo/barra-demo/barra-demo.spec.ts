@@ -45,16 +45,14 @@ describe('BarraDemo', () => {
     };
   }
 
-  it('sin sesión ofrece entrar con las cuentas demo, correo y reinicio, sin chat ni alterar', () => {
-    const { el, opciones } = crear(null);
+  it('sin sesión ofrece entrar con las cuentas demo, correos y reinicio, sin Slack ni alterar', () => {
+    const { opciones } = crear(null);
     expect(opciones()).toEqual(['admin', 'empleado', 'correo', 'reiniciar']);
-    expect(el.textContent).not.toContain('Abrir chat');
   });
 
-  it('como admin ofrece el chat, alterar y cambiar a la empleada demo', () => {
-    const { el, opciones } = crear(admin);
-    expect(opciones()).toEqual(['empleado', 'correo', 'alterar', 'reiniciar']);
-    expect(el.textContent).toContain('Abrir chat');
+  it('como admin ofrece Slack, correos, alterar y cambiar a la empleada demo', () => {
+    const { opciones } = crear(admin);
+    expect(opciones()).toEqual(['empleado', 'slack', 'correo', 'alterar', 'reiniciar']);
   });
 
   it('cambiar de usuario entra con la cuenta demo sin cerrar antes la sesión actual', () => {

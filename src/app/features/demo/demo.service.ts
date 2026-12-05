@@ -25,7 +25,7 @@ export class DemoService {
   }
 
   /**
-   * Envía un comando del chat simulado. En la Fase 2 este endpoint lo llama la app de Slack (firma verificada y
+   * Envía un comando de la simulación de Slack. En la Fase 2 este endpoint lo llama la app de Slack (firma verificada y
    * usuario de Slack vinculado a la persona); aquí la sesión hace de ese vínculo.
    */
   comandoSlack(texto: string): Observable<RespuestaSlack> {

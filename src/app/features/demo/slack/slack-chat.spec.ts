@@ -51,14 +51,12 @@ describe('SlackChat', () => {
     [...document.querySelectorAll('button')]
       .find((b) => b.textContent?.trim() === '/checar estado')!
       .click();
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/v1/slack/comandos')
-      .flush({
-        tipo: 'info',
-        texto: 'Estás fuera.',
-        ts: '2026-12-05T15:00:00.000Z',
-        estado: 'fuera',
-      });
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/slack/comandos').flush({
+      tipo: 'info',
+      texto: 'Estás fuera.',
+      ts: '2026-12-05T15:00:00.000Z',
+      estado: 'fuera',
+    });
     await fixture.whenStable();
     expect(document.querySelector('[role=log]')!.textContent).toContain('Estás fuera.');
     persona.set({ id: 'p-003', nombre: 'Ana' });

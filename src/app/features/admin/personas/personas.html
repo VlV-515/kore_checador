@@ -1,0 +1,156 @@
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-3">
+      <h1 class="text-2xl font-semibold text-fg">Personas</h1>
+      <app-nav-personas />
+    </div>
+    <k-button label="Invitar persona" icon="plus" (onClick)="invitar()" />
+  </div>
+
+  <form
+    class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+    [formGroup]="filtros"
+    role="search"
+    aria-label="Filtrar personas"
+    (submit)="$event.preventDefault()"
+  >
+    <k-input
+      label="Buscar"
+      formControlName="busqueda"
+      icon="search"
+      placeholder="Nombre o correo"
+      [hideError]="true"
+    />
+    <k-select label="Área" [options]="opcionesArea()" formControlName="areaId" [hideError]="true" />
+    <k-select label="Rol" [options]="opcionesRol" formControlName="rol" [hideError]="true" />
+    <k-select
+      label="Estado"
+      [options]="opcionesEstado"
+      formControlName="estado"
+      [hideError]="true"
+    />
+  </form>
+
+  @if (error() && !lista()) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-k border border-line bg-surface py-8 text-center"
+      role="alert"
+    >
+      <p class="text-sm text-danger">No pudimos cargar las personas.</p>
+      <k-button label="Intentar de nuevo" color="secondary" icon="refresh" (onClick)="recargar()" />
+    </div>
+  } @else {
+    @if (error()) {
+      <p class="text-sm text-warning" role="status">
+        No pudimos actualizar la lista; se muestran los últimos datos.
+      </p>
+    }
+    <p class="sr-only" role="status" aria-live="polite">
+      @if (!cargando() && lista(); as l) {
+        {{ l.total === 1 ? '1 persona' : l.total + ' personas' }}
+      }
+    </p>
+    <k-table
+      etiqueta="Personas"
+      [columnas]="columnas"
+      [filas]="lista()?.items ?? []"
+      [loading]="cargando()"
+      vacio="Ninguna persona coincide con los filtros."
+      [orden]="orden()"
+      (ordenChange)="ordenar($event)"
+    >
+      <ng-template kCelda="nombre" let-fila>
+        <div class="flex min-w-0 items-center gap-3">
+          <k-avatar [nombre]="fila.nombre" size="sm" />
+          <div class="min-w-0">
+            <p class="truncate font-medium text-fg">
+              {{ fila.nombre }}
+              @if (esYo(fila)) {
+                <span class="text-xs font-normal text-muted">(tú)</span>
+              }
+            </p>
+            <p class="truncate text-xs text-muted">{{ fila.correo }}</p>
+            <p class="truncate text-xs text-muted sm:hidden">
+              {{ nombreArea()(fila.areaId) }} · {{ rolDe(fila) }}
+            </p>
+          </div>
+        </div>
+      </ng-template>
+      <ng-template kCelda="area" let-fila>
+        <span class="text-fg">{{ nombreArea()(fila.areaId) }}</span>
+      </ng-template>
+      <ng-template kCelda="rol" let-fila>
+        <span class="text-fg">{{ rolDe(fila) }}</span>
+      </ng-template>
+      <ng-template kCelda="estado" let-fila>
+        <div class="flex flex-col items-start gap-1">
+          @if (fila.invitacion?.estado === 'vencida') {
+            <k-badge label="Invitación vencida" tono="warning" icon="alert-triangle" />
+          } @else {
+            <k-badge [label]="estadoDe(fila).label" [tono]="estadoDe(fila).tono" />
+          }
+          @if (fila.invitacion; as inv) {
+            <span class="text-xs whitespace-nowrap text-muted">
+              {{ inv.estado === 'vencida' ? 'Venció' : 'Vence' }} {{ fechaHoraMx(inv.expiraEn) }}
+            </span>
+          }
+        </div>
+      </ng-template>
+      <ng-template kCelda="acciones" let-fila>
+        @if (acciones(fila).length) {
+          <k-menu
+            [label]="'Acciones para ' + fila.nombre"
+            [items]="acciones(fila)"
+            (seleccion)="alElegir(fila, $event)"
+          />
+        }
+      </ng-template>
+    </k-table>
+
+    @if (lista(); as l) {
+      <k-pagination
+        etiqueta="Páginas de personas"
+        [pagina]="pagina()"
+        [tamanoPagina]="tamanoPagina"
+        [total]="l.total"
+        [disabled]="cargando()"
+        (paginaChange)="pagina.set($event)"
+      />
+    }
+  }
+</div>
+
+<app-persona-formulario
+  [(abierto)]="formularioAbierto"
+  [persona]="editada()"
+  [areas]="areas()"
+  (guardado)="recargar()"
+/>
+
+<k-modal
+  [(abierto)]="modalAbierto"
+  [titulo]="confirmacion()?.accion === 'baja' ? 'Dar de baja' : 'Cancelar invitación'"
+  [descripcion]="confirmacion()?.persona?.nombre ?? ''"
+>
+  @if (confirmacion(); as c) {
+    @if (c.accion === 'baja') {
+      <p class="text-sm text-fg">
+        {{ c.persona.nombre }} ya no podrá entrar ni checar. Sus checadas, solicitudes y
+        confirmaciones se conservan para consulta y exportación. Queda registrado en la bitácora.
+      </p>
+    } @else {
+      <p class="text-sm text-fg">
+        El enlace enviado a {{ c.persona.correo }} dejará de funcionar. Podrás invitar de nuevo ese
+        correo cuando quieras.
+      </p>
+    }
+  }
+  <k-button kModalAcciones label="Volver" color="secondary" (onClick)="modalAbierto.set(false)" />
+  <k-button
+    kModalAcciones
+    [label]="confirmacion()?.accion === 'baja' ? 'Dar de baja' : 'Cancelar invitación'"
+    color="warn"
+    [loading]="procesando()"
+    (onClick)="confirmar()"
+  />
+</k-modal>

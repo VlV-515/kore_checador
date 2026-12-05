@@ -99,8 +99,13 @@ export const routes: Routes = [
           {
             path: 'personas',
             title: 'Personas · Kore Checador',
-            loadComponent: enConstruccion,
-            data: { titulo: 'Personas y áreas', entrega: 5 },
+            loadComponent: () =>
+              import('./features/admin/personas/personas').then((m) => m.Personas),
+          },
+          {
+            path: 'personas/areas',
+            title: 'Áreas · Kore Checador',
+            loadComponent: () => import('./features/admin/areas/areas').then((m) => m.Areas),
           },
           {
             path: 'registros',

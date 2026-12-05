@@ -1,0 +1,88 @@
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-3">
+      <h1 class="text-2xl font-semibold text-fg">Áreas</h1>
+      <app-nav-personas />
+    </div>
+    <k-button label="Nueva área" icon="plus" (onClick)="nueva()" />
+  </div>
+
+  <p class="text-sm text-muted">
+    Las áreas no se borran porque las checadas y registros las usan. Un área solo se puede
+    desactivar cuando ya no tiene personas activas ni invitadas.
+  </p>
+
+  @if (error() && !areas().length) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-k border border-line bg-surface py-8 text-center"
+      role="alert"
+    >
+      <p class="text-sm text-danger">No pudimos cargar las áreas.</p>
+      <k-button label="Intentar de nuevo" color="secondary" icon="refresh" (onClick)="cargar()" />
+    </div>
+  } @else {
+    <k-table
+      etiqueta="Áreas"
+      [columnas]="columnas"
+      [filas]="areas()"
+      [loading]="cargando()"
+      vacio="Aún no hay áreas."
+    >
+      <ng-template kCelda="clave" let-fila>
+        <span class="font-mono text-fg">{{ fila.clave }}</span>
+      </ng-template>
+      <ng-template kCelda="nombre" let-fila>
+        <span class="text-fg">{{ fila.nombre }}</span>
+        <span class="block text-xs text-muted sm:hidden">
+          {{ fila.personas === 1 ? '1 persona' : (fila.personas ?? 0) + ' personas' }}
+        </span>
+      </ng-template>
+      <ng-template kCelda="personas" let-fila>
+        <span class="font-mono text-fg tabular-nums">{{ fila.personas ?? 0 }}</span>
+      </ng-template>
+      <ng-template kCelda="estado" let-fila>
+        <k-badge
+          [label]="fila.activa ? 'Activa' : 'Inactiva'"
+          [tono]="fila.activa ? 'success' : 'neutral'"
+        />
+      </ng-template>
+      <ng-template kCelda="acciones" let-fila>
+        <k-menu
+          [label]="'Acciones para ' + fila.nombre"
+          [items]="acciones(fila)"
+          (seleccion)="alElegir(fila, $event)"
+        />
+      </ng-template>
+    </k-table>
+  }
+</div>
+
+<k-modal
+  [(abierto)]="modalAbierto"
+  [titulo]="editada() ? 'Cambiar nombre del área' : 'Nueva área'"
+  [descripcion]="
+    editada()
+      ? 'La clave no cambia.'
+      : 'La clave es corta (2 a 6 letras) y no se puede cambiar después.'
+  "
+>
+  <form
+    id="form-area"
+    class="flex flex-col gap-4"
+    [formGroup]="formulario"
+    (ngSubmit)="guardar()"
+    novalidate
+  >
+    <k-input label="Clave" formControlName="clave" placeholder="Ej. SCM" />
+    <k-input label="Nombre" formControlName="nombre" placeholder="Ej. Cadena de suministro" />
+    <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>
+  </form>
+  <k-button kModalAcciones label="Cancelar" color="secondary" (onClick)="modalAbierto.set(false)" />
+  <k-button
+    kModalAcciones
+    [label]="editada() ? 'Guardar' : 'Crear área'"
+    icon="check"
+    [loading]="enviando()"
+    (onClick)="guardar()"
+  />
+</k-modal>

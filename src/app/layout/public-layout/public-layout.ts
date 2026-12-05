@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { KLogo } from '../../shared/k-components';
+import { KLogo } from '../../shared/k-components/k-logo/k-logo';
 import { TemaToggle } from '../tema-toggle/tema-toggle';
 
 /** Layout de las páginas públicas (login, activación, legal, galería). */

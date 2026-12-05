@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, firstValueFrom, tap } from 'rxjs';
 import { API_URL, construirUrlApi } from '../http/api.config';
+import { sinManejo401 } from '../http/contexto-http';
 import {
   ActivarRequest,
   InvitacionPublica,
@@ -26,6 +28,11 @@ export abstract class AuthService {
   /** Limpia la sesión local sin llamar a la API (401, sesión expirada). */
   abstract cerrarSesionLocal(): void;
   abstract refrescar(): Observable<Persona>;
+  /**
+   * Al arrancar: si hay sesión guardada, la confirma con `GET /auth/yo`.
+   * Con 401 la cierra; con falla de red conserva la local.
+   */
+  abstract validarSesion(): Promise<void>;
   abstract verInvitacion(token: string): Observable<InvitacionPublica>;
   abstract activar(datos: ActivarRequest): Observable<SesionResponse>;
   abstract recuperar(correo: string): Observable<void>;
@@ -55,14 +62,14 @@ export class HttpAuthService extends AuthService {
 
   login(datos: LoginRequest): Observable<SesionResponse> {
     return this.http
-      .post<SesionResponse>(this.url('/login'), datos)
+      .post<SesionResponse>(this.url('/login'), datos, { context: sinManejo401() })
       .pipe(tap((r) => this.guardar(r)));
   }
 
   logout(): Observable<void> {
     return this.http
-      .post<void>(this.url('/logout'), null)
-      .pipe(tap(() => this.cerrarSesionLocal()));
+      .post<void>(this.url('/logout'), null, { context: sinManejo401() })
+      .pipe(tap({ next: () => this.cerrarSesionLocal(), error: () => this.cerrarSesionLocal() }));
   }
 
   cerrarSesionLocal(): void {
@@ -77,7 +84,7 @@ export class HttpAuthService extends AuthService {
   }
 
   refrescar(): Observable<Persona> {
-    return this.http.get<Persona>(this.url('/yo')).pipe(
+    return this.http.get<Persona>(this.url('/yo'), { context: sinManejo401() }).pipe(
       tap((persona) => {
         this._persona.set(persona);
         escribir(LLAVE_PERSONA, JSON.stringify(persona));
@@ -85,26 +92,46 @@ export class HttpAuthService extends AuthService {
     );
   }
 
+  async validarSesion(): Promise<void> {
+    if (!this._token()) return;
+    try {
+      await firstValueFrom(this.refrescar());
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) this.cerrarSesionLocal();
+    }
+  }
+
   verInvitacion(token: string): Observable<InvitacionPublica> {
-    return this.http.get<InvitacionPublica>(this.url(`/invitaciones/${encodeURIComponent(token)}`));
+    return this.http.get<InvitacionPublica>(
+      this.url(`/invitaciones/${encodeURIComponent(token)}`),
+      {
+        context: sinManejo401(),
+      },
+    );
   }
 
   activar(datos: ActivarRequest): Observable<SesionResponse> {
     return this.http
-      .post<SesionResponse>(this.url('/activar'), datos)
+      .post<SesionResponse>(this.url('/activar'), datos, { context: sinManejo401() })
       .pipe(tap((r) => this.guardar(r)));
   }
 
   recuperar(correo: string): Observable<void> {
-    return this.http.post<void>(this.url('/recuperar'), { correo });
+    return this.http.post<void>(this.url('/recuperar'), { correo }, { context: sinManejo401() });
   }
 
   verRecuperacion(token: string): Observable<void> {
-    return this.http.get<void>(this.url(`/recuperaciones/${encodeURIComponent(token)}`));
+    return this.http.get<void>(this.url(`/recuperaciones/${encodeURIComponent(token)}`), {
+      context: sinManejo401(),
+    });
   }
 
   restablecer(token: string, contrasena: string): Observable<void> {
-    return this.http.post<void>(this.url('/restablecer'), { token, contrasena });
+    return this.http.post<void>(
+      this.url('/restablecer'),
+      { token, contrasena },
+      { context: sinManejo401() },
+    );
   }
 
   rutaInicio(): string {

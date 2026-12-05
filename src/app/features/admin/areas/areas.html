@@ -21,6 +21,11 @@
       <k-button label="Intentar de nuevo" color="secondary" icon="refresh" (onClick)="cargar()" />
     </div>
   } @else {
+    @if (error()) {
+      <p class="text-sm text-warning" role="status">
+        No pudimos actualizar las áreas; se muestran los últimos datos.
+      </p>
+    }
     <k-table
       etiqueta="Áreas"
       [columnas]="columnas"

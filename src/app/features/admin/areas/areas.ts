@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { apiErrorDe, esFallaTransitoria } from '../../../core/http/error.interceptor';
 import { Area } from '../../../core/models';
 import { AreasService } from '../../../core/services/areas.service';
@@ -56,28 +58,37 @@ export class Areas {
   protected readonly modalAbierto = signal(false);
   protected readonly editada = signal<Area | null>(null);
   protected readonly enviando = signal(false);
+  /** Área con un cambio de estado en curso (evita dos PATCH por doble clic). */
+  protected readonly cambiando = signal<string | null>(null);
+  private readonly recarga = new Subject<void>();
   protected readonly formulario = inject(NonNullableFormBuilder).group({
     clave: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2,6}$/)]],
     nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
   });
 
   constructor() {
-    this.cargar();
+    // switchMap: una recarga nueva cancela la anterior, así una respuesta vieja no pisa la lista.
+    this.recarga
+      .pipe(
+        startWith(undefined),
+        switchMap(() => {
+          this.cargando.set(true);
+          return this.servicio.listar().pipe(
+            map((a): Area[] | null => a),
+            catchError(() => of(null)),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((a) => {
+        this.cargando.set(false);
+        this.error.set(!a);
+        if (a) this.areas.set(a);
+      });
   }
 
   protected cargar(): void {
-    this.cargando.set(true);
-    this.servicio.listar().subscribe({
-      next: (a) => {
-        this.areas.set(a);
-        this.cargando.set(false);
-        this.error.set(false);
-      },
-      error: () => {
-        this.cargando.set(false);
-        this.error.set(true);
-      },
-    });
+    this.recarga.next();
   }
 
   protected acciones(a: Area): KMenuItem<Accion>[] {
@@ -104,9 +115,12 @@ export class Areas {
       this.modalAbierto.set(true);
       return;
     }
+    if (this.cambiando()) return;
     const activa = accion === 'activar';
+    this.cambiando.set(a.id);
     this.servicio.actualizar(a.id, { activa }).subscribe({
       next: (r) => {
+        this.cambiando.set(null);
         this.toast.exito(
           activa
             ? `${r.nombre} vuelve a estar disponible para asignar personas.`
@@ -116,6 +130,7 @@ export class Areas {
         this.cargar();
       },
       error: (e: unknown) => {
+        this.cambiando.set(null);
         if (esFallaTransitoria(e)) return;
         this.toast.error(
           apiErrorDe(e)?.mensaje ?? 'No se pudo cambiar el área.',
@@ -126,6 +141,7 @@ export class Areas {
   }
 
   protected guardar(): void {
+    if (this.enviando()) return;
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;

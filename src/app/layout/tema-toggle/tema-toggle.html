@@ -1,0 +1,7 @@
+<k-button
+  [label]="etiqueta()"
+  [icon]="tema.tema() === 'dark' ? 'sun' : 'moon'"
+  color="transparent"
+  [soloIcono]="true"
+  (onClick)="tema.alternar()"
+/>

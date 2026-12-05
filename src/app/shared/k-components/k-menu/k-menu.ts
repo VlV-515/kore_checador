@@ -48,10 +48,15 @@ export class KMenu {
     const recolocar = () => this.colocar();
     const destroyRef = inject(DestroyRef);
     let escuchando = false;
+    // Las opciones se pintan después de abrir: al cambiar el alto del panel se vuelve a colocar (p. ej. para abrir
+    // hacia arriba cerca del borde inferior).
+    let observador: ResizeObserver | null = null;
     const dejarDeEscuchar = () => {
       if (!escuchando) return;
       window.removeEventListener('scroll', recolocar, true);
       window.removeEventListener('resize', recolocar);
+      observador?.disconnect();
+      observador = null;
       escuchando = false;
     };
     destroyRef.onDestroy(dejarDeEscuchar);
@@ -66,6 +71,10 @@ export class KMenu {
         if (!escuchando) {
           window.addEventListener('scroll', recolocar, true);
           window.addEventListener('resize', recolocar);
+          if (typeof ResizeObserver === 'function') {
+            observador = new ResizeObserver(recolocar);
+            observador.observe(panel);
+          }
           escuchando = true;
         }
       } else {

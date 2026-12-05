@@ -45,3 +45,59 @@ Este documento es lo que implementará el backend Go de la Fase 2. En la Fase 1 
   ```
 - **Errores:** ninguno esperado.
 - **Reglas:** `ts` es la hora del servidor; `modo` es `mock` en la Fase 1 y `servidor` en la Fase 2.
+
+---
+
+## Autenticación (Entrega 1)
+
+Contraseñas: mínimo 10 caracteres. El servidor guarda solo el hash (en el mock, SHA-256 de `${personaId}:${contrasena}`;
+el back Go debe usar un KDF lento como bcrypt o argon2id). Token de sesión: JWT con `sub` (id de persona), `rol` y
+`exp` (8 h).
+
+### `POST /api/v1/auth/login`
+- **Rol:** público.
+- **Request:** `{ "correo": "admin@demo.kore.test", "contrasena": "…" }`
+- **Response 200:** `{ "token": "<jwt>", "persona": Persona }`
+- **Errores:** 401 `CREDENCIALES_INVALIDAS` — "Correo o contraseña incorrectos."
+- **Reglas:** el mismo error y mensaje si el correo no existe, la contraseña no coincide, la persona está de `baja`
+  o aún es `invitado` (no revela si el correo existe). Bitácora: `login` o `login.fallido` (solo si el correo existe).
+
+### `GET /api/v1/auth/yo`
+- **Rol:** cualquier sesión. **Response 200:** `Persona`. **Errores:** 401 `SESION_EXPIRADA`.
+
+### `POST /api/v1/auth/logout`
+- **Rol:** cualquier sesión. **Response 204.** Bitácora: `logout`.
+
+### `GET /api/v1/auth/invitaciones/:token`
+- **Rol:** público.
+- **Response 200:** `{ "nombre", "correo", "areaNombre", "expiraEn" }`
+- **Errores:** 404 `TOKEN_INVALIDO`; 409 `TOKEN_USADO`, `TOKEN_VENCIDO` (más de 72 h) o `TOKEN_CANCELADO`.
+
+### `POST /api/v1/auth/activar`
+- **Rol:** público (con token de invitación).
+- **Request:** `{ "token", "contrasena", "aceptaAviso": true, "aceptaAcuerdo": true }`
+- **Response 200:** `{ "token": "<jwt>", "persona": Persona }` (queda con sesión iniciada).
+- **Errores:** los del token (404/409); 422 `VALIDACION` con `detalles.contrasena`, `detalles.aceptaAviso`, `detalles.aceptaAcuerdo`.
+- **Reglas:** token de un solo uso. La persona pasa a `activo` y se guardan `activadaEn`, `avisoAceptadoEn` y
+  `acuerdoAceptadoEn` (aceptación del aviso de privacidad y del acuerdo de registro de jornada). La invitación queda
+  `usada`. Bitácora: `invitacion.aceptada`, `persona.activada`, `login`.
+
+### `POST /api/v1/auth/recuperar`
+- **Rol:** público. **Request:** `{ "correo" }`. **Response 204 siempre.**
+- **Reglas:** si el correo es de una persona `activo`, se genera un token de un solo uso con vigencia de 1 h y se envía
+  por correo; los enlaces anteriores sin usar de esa persona se invalidan. La respuesta no revela si el correo existe.
+  Bitácora: `recuperacion.solicitada`.
+
+### `GET /api/v1/auth/recuperaciones/:token`
+- **Rol:** público. **Response 204** si el token sirve. **Errores:** 404 `TOKEN_INVALIDO`; 409 `TOKEN_USADO` o `TOKEN_VENCIDO`.
+
+### `POST /api/v1/auth/restablecer`
+- **Rol:** público. **Request:** `{ "token", "contrasena" }`. **Response 204.**
+- **Errores:** los del token; 422 `VALIDACION` (`detalles.contrasena`).
+- **Reglas:** token de un solo uso. Bitácora: `contrasena.restablecida`.
+
+## Solo demo (no implementar en la Fase 2)
+
+### `GET /api/v1/demo/correos`
+- Bandeja de correo simulada: lista de `CorreoSimulado` (`id`, `tipo`, `para`, `asunto`, `cuerpo`, `enlace`, `enviadoEn`),
+  más reciente primero. En la Fase 2 los correos se envían de verdad y este endpoint desaparece.

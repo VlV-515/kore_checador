@@ -275,3 +275,39 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
   de la Entrega 8.
 - **Decisión:** la barra nace en la Entrega 7 con "Correo demo" (antes era un botón suelto) y "Alterar checada"
   (solo con sesión); la Entrega 8 le agrega cambiar de usuario, reset y Slack. Solo existe con `environment.demo`.
+
+## ADR-040 · Slack simulado por un endpoint con sesión (Entrega 8)
+
+- **Contexto:** el bot real de Slack llega en la Fase 2; el demo debe mostrar `/checar` sin la marca de Slack ni
+  llamadas externas.
+- **Decisión:** `POST /slack/comandos` recibe el texto del comando y responde siempre 200 con un mensaje efímero
+  (`tipo` ok/info/error), como espera Slack. La sesión hace del vínculo usuario de Slack ↔ persona. La checada se
+  registra con la misma función que la web (`registrarChecada`), dentro de la cola por persona, con `origen: slack`.
+- **Consecuencia:** en la Fase 2 el endpoint cambia de autenticación (firma de Slack) pero no de reglas; el chat del
+  demo es un modal propio ("#checador · chat simulado").
+
+## ADR-041 · Reiniciar el demo recargando la app (Entrega 8)
+
+- **Decisión:** "Reiniciar demo" recarga la página en la URL base: la base en memoria se siembra de nuevo y se
+  limpia la sesión del navegador. No se agrega un endpoint `/demo/reset` porque recargar ya da un estado limpio y
+  garantiza que ningún signal guarde datos viejos. "Entrar como …" cierra la sesión local y hace login normal.
+
+## ADR-042 · Aviso de cambios entre pantallas (Entrega 8)
+
+- **Contexto:** una checada desde el chat no se reflejaba en Checar ni en el tablero abiertos detrás.
+- **Decisión:** `SincronizacionService` expone un signal `cambios` que el chat incrementa al registrar; Checar y el
+  tablero recargan con él. Checar también recarga al volver a la pestaña (`visibilitychange`). En la Fase 2 el mismo
+  punto puede alimentarse de SSE o WebSocket sin tocar las pantallas.
+
+## ADR-043 · `muted` del tema día más oscuro (Entrega 8)
+
+- **Contexto:** la auditoría de accesibilidad de la Entrega 8 midió 4.47:1 del texto `muted` sobre `surface-2` en el
+  tema día.
+- **Decisión:** `--k-muted` pasa de `#697078` a `#5f666e` en el tema día (≥ 4.5:1 sobre `bg`, `surface` y
+  `surface-2`). El resto de la paleta Ayu Light no cambia.
+
+## ADR-044 · README sin logo en el hero y sin contraseñas (Entrega 8)
+
+- **Decisión:** el logo es blanco con fondo transparente (para `mask-image`) y no se ve en el README de GitHub en tema
+  claro; el hero usa la captura de Checar. La tabla de usuarios demo lista roles y correos; las contraseñas siguen
+  solo en el aviso "Modo demo" del login (§3) y la barra de demo permite entrar sin escribirlas.

@@ -18,10 +18,14 @@ export interface PersonaTablero {
 
 export interface KpisTablero {
   personas: number;
+  /** En jornada ahora, sin contar jornadas vencidas (olvidadas). */
   enJornada: number;
+  /** En comida ahora, sin contar jornadas vencidas. */
   enComida: number;
   fuera: number;
-  /** Personas con al menos una ENTRADA hoy. */
+  /** Jornadas abiertas más de `alertaJornadaHoras` (salida olvidada). `enJornada + enComida + fuera + jornadasSinSalida = personas`. */
+  jornadasSinSalida: number;
+  /** Personas con una ENTRADA hoy o con una jornada vigente en curso (p. ej. turno nocturno que empezó ayer). */
   asistieronHoy: number;
   minutosHoy: number;
   minutosSemana: number;

@@ -44,13 +44,13 @@ export function calcularTablero(areaId: string | null, ahora = new Date()): Tabl
     const estado = estadoTras(ultima?.tipo);
     const semana = semanaDe(p.id, lunes, ahora);
     const diaHoy = semana.dias.find((d) => d.fecha === hoy);
-    if (checadas.some((c) => c.tipo === 'ENTRADA' && diaClaveMx(c.ts) === hoy)) asistieronHoy++;
-
     // Jornada abierta más larga que el umbral (aunque haya empezado la semana anterior).
     const entradaAbierta =
       estado !== 'fuera' ? checadas.filter((c) => c.tipo === 'ENTRADA').at(-1) : undefined;
     const jornadaVencida =
       !!entradaAbierta && ahora.getTime() - new Date(entradaAbierta.ts).getTime() > alertaMs;
+    const entradaHoy = checadas.some((c) => c.tipo === 'ENTRADA' && diaClaveMx(c.ts) === hoy);
+    if (entradaHoy || (entradaAbierta && !jornadaVencida)) asistieronHoy++;
 
     personas.push({
       id: p.id,
@@ -99,11 +99,11 @@ export function calcularTablero(areaId: string | null, ahora = new Date()): Tabl
         pendientes[0].creadaEn,
       );
     }
-    // Semana anterior sin confirmar, solo para quien ya estaba activo antes de esta semana.
+    // Semana anterior sin confirmar, solo para quien ya estaba activo desde antes de esa semana.
     const activaDesde = p.activadaEn ?? p.creadaEn;
     if (
       config.alertaSemanaSinConfirmar &&
-      lunesDe(activaDesde) <= lunesAnterior &&
+      lunesDe(activaDesde) < lunesAnterior &&
       !semanaDe(p.id, lunesAnterior, ahora).confirmacion
     ) {
       semanaAnteriorSinConfirmar++;
@@ -117,9 +117,10 @@ export function calcularTablero(areaId: string | null, ahora = new Date()): Tabl
 
   const kpis: KpisTablero = {
     personas: personas.length,
-    enJornada: personas.filter((p) => p.estado === 'en_jornada').length,
-    enComida: personas.filter((p) => p.estado === 'en_comida').length,
+    enJornada: personas.filter((p) => p.estado === 'en_jornada' && !p.jornadaVencida).length,
+    enComida: personas.filter((p) => p.estado === 'en_comida' && !p.jornadaVencida).length,
     fuera: personas.filter((p) => p.estado === 'fuera').length,
+    jornadasSinSalida: personas.filter((p) => p.jornadaVencida).length,
     asistieronHoy,
     minutosHoy: personas.reduce((s, p) => s + p.minutosHoy, 0),
     minutosSemana: personas.reduce((s, p) => s + p.minutosSemana, 0),

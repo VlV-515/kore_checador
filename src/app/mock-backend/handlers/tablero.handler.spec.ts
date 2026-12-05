@@ -46,12 +46,17 @@ describe('tablero y áreas', () => {
     const t = await tablero();
     const activas = db.personas.filter((p) => p.estado === 'activo');
     expect(t.kpis.personas).toBe(activas.length);
-    expect(t.kpis.enJornada + t.kpis.enComida + t.kpis.fuera).toBe(t.kpis.personas);
-    const enJornada = activas.filter((p) => {
+    expect(t.kpis.enJornada + t.kpis.enComida + t.kpis.fuera + t.kpis.jornadasSinSalida).toBe(
+      t.kpis.personas,
+    );
+    const abiertas = activas.filter((p) => {
       const ultima = vigentes(db.checadasDe(p.id)).at(-1);
-      return ultima?.tipo === 'ENTRADA' || ultima?.tipo === 'FIN_COMIDA';
+      return !!ultima && ultima.tipo !== 'SALIDA';
     }).length;
-    expect(t.kpis.enJornada).toBe(enJornada);
+    expect(t.kpis.enJornada + t.kpis.enComida + t.kpis.jornadasSinSalida).toBe(abiertas);
+    // p-022 dejó su jornada abierta desde el último día hábil: cuenta como sin salida, no "en jornada".
+    expect(t.personas.find((p) => p.id === 'p-022')!.jornadaVencida).toBe(true);
+    expect(t.kpis.jornadasSinSalida).toBeGreaterThanOrEqual(1);
     expect(t.kpis.minutosSemana).toBe(t.personas.reduce((s, p) => s + p.minutosSemana, 0));
     const ana = t.personas.find((p) => p.id === 'p-003')!;
     const semana = await firstValueFrom(
@@ -65,15 +70,26 @@ describe('tablero y áreas', () => {
   it('las alertas usan la configuración', async () => {
     const t = await tablero();
     expect(t.alertas.some((a) => a.tipo === 'JORNADA_LARGA' && a.personaId === 'p-022')).toBe(true);
-    expect(t.alertas.some((a) => a.tipo === 'SOBRE_LIMITE' && a.personaId === 'p-008')).toBe(true);
     const sinConfirmar = t.alertas.filter((a) => a.tipo === 'SEMANA_SIN_CONFIRMAR');
     expect(sinConfirmar.length).toBe(t.kpis.semanaAnteriorSinConfirmar);
     expect(sinConfirmar.some((a) => a.personaId === 'p-003')).toBe(true);
     expect(sinConfirmar.some((a) => a.personaId === 'p-004')).toBe(false);
+    // El límite sale de la configuración (no depende del día de la semana en que corre la prueba).
     db.configuracion.limiteSemanalHoras = 1;
     const estricto = await tablero();
-    expect(estricto.kpis.sobreLimite).toBeGreaterThan(t.kpis.sobreLimite);
     expect(estricto.limiteMinutos).toBe(60);
+    const conHoras = estricto.personas.filter((p) => p.minutosSemana > 60);
+    expect(estricto.kpis.sobreLimite).toBe(conHoras.length);
+    expect(estricto.alertas.filter((a) => a.tipo === 'SOBRE_LIMITE').length).toBe(conHoras.length);
+    // Orden: jornada larga, límite, solicitudes, confirmaciones.
+    const orden = ['JORNADA_LARGA', 'SOBRE_LIMITE', 'SOLICITUD_PENDIENTE', 'SEMANA_SIN_CONFIRMAR'];
+    const indices = estricto.alertas.map((a) => orden.indexOf(a.tipo));
+    expect(indices).toEqual([...indices].sort((a, b) => a - b));
+    // Sin aviso de confirmación, ni KPI ni alertas.
+    db.configuracion.alertaSemanaSinConfirmar = false;
+    const sinAviso = await tablero();
+    expect(sinAviso.kpis.semanaAnteriorSinConfirmar).toBe(0);
+    expect(sinAviso.alertas.some((a) => a.tipo === 'SEMANA_SIN_CONFIRMAR')).toBe(false);
   });
 
   it('el filtro por área afecta todo y un área vacía responde vacío', async () => {
@@ -95,6 +111,12 @@ describe('tablero y áreas', () => {
     const despues = await tablero();
     expect(despues.kpis.enJornada).toBe(antes.kpis.enJornada + 1);
     expect(despues.personas.find((p) => p.id === 'p-003')!.estado).toBe('en_jornada');
+  });
+
+  it('pide sesión para el catálogo de áreas', async () => {
+    await expect(firstValueFrom(http.get('/api/v1/areas'))).rejects.toMatchObject({
+      status: 401,
+    });
   });
 
   it('lista las áreas por nombre', async () => {

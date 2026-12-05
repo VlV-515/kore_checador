@@ -30,9 +30,11 @@ import { environment } from '../../../environments/environment';
 const HORAS_JORNADA_LARGA = 12;
 
 /** Home del empleado: reloj con la hora del servidor, botón con la acción válida, horas del día y timeline. */
+import { NuevaSolicitud } from '../solicitudes/nueva-solicitud/nueva-solicitud';
+
 @Component({
   selector: 'app-checar',
-  imports: [KBadge, KButton, KCard, KDrawer, KIcon, KStat, KTimeline],
+  imports: [KBadge, KButton, KCard, KDrawer, KIcon, KStat, KTimeline, NuevaSolicitud],
   templateUrl: './checar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -53,6 +55,7 @@ export class Checar {
   protected readonly enviando = signal<TipoChecada | null>(null);
   protected readonly seleccionada = signal<Checada | null>(null);
   protected readonly detalleAbierto = signal(false);
+  protected readonly modalSolicitud = signal(false);
 
   /** Diferencia entre la hora del servidor y la del dispositivo: el reloj muestra la del servidor. */
   private desfase = 0;
@@ -207,5 +210,10 @@ export class Checar {
     this.ahoraMs.set(Date.now() + this.desfase);
     this.jornada.set(j);
     this.cargando.set(false);
+  }
+
+  protected solicitarCorreccion(): void {
+    this.detalleAbierto.set(false);
+    this.modalSolicitud.set(true);
   }
 }

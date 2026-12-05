@@ -203,4 +203,12 @@
     color="secondary"
     (onClick)="detalleAbierto.set(false)"
   />
+  <k-button
+    kDrawerAcciones
+    label="Solicitar corrección"
+    icon="edit"
+    (onClick)="solicitarCorreccion()"
+  />
 </k-drawer>
+
+<app-nueva-solicitud [(abierto)]="modalSolicitud" [checada]="seleccionada()" />

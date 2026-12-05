@@ -150,7 +150,7 @@ fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fue
   ```
 - **Reglas:** `estado` sale de la última checada (`fuera`, `en_jornada`, `en_comida`). `checadas` trae las jornadas
   que empezaron hoy (hora de México), la jornada abierta aunque haya empezado otro día y la que terminó hoy. Una
-  `ENTRADA` con la jornada anterior sin `SALIDA` deja esa jornada como incompleta (no suma horas del tramo abierto). `ahora` es la hora del
+  `ENTRADA` con la jornada anterior sin `SALIDA` deja esa jornada como incompleta (no suma horas hasta corregirla). `ahora` es la hora del
   servidor: el cliente la usa para su reloj.
 
 ### `POST /api/v1/checadas`
@@ -178,7 +178,8 @@ cuenta la corrección y el original se conserva intacto. Los límites salen de `
 
 `DiaRegistro`: `{ fecha, checadas: [Checada], minutosTrabajados, minutosComida, incompleta, abierta, abiertaVencida }`.
 
-- `incompleta`: hubo una `ENTRADA` nueva sin `SALIDA` previa; ese tramo no suma horas.
+- `incompleta`: hubo una `ENTRADA` nueva sin `SALIDA` previa; esa jornada completa no suma horas (aunque haya tenido
+  comida) hasta que se apruebe una corrección.
 - `abierta`: la jornada sigue sin `SALIDA`. Suma hasta "ahora" mientras no pase de `alertaJornadaHoras` desde su
   `ENTRADA`; después `abiertaVencida` = `true` y no suma (se asume olvidada hasta registrar la salida o aprobar una
   corrección).
@@ -199,17 +200,23 @@ cuenta la corrección y el original se conserva intacto. Los límites salen de `
     "puedeConfirmar": true
   }
   ```
-  Si no se puede confirmar, `puedeConfirmar` = `false` y `motivoNoConfirmable` es `SEMANA_EN_CURSO`,
-  `SOLICITUDES_PENDIENTES` o `YA_CONFIRMADA` (en ese orden de prioridad: confirmada, en curso, pendientes).
+  Si no se puede confirmar, `puedeConfirmar` = `false` y `motivoNoConfirmable` es, en este orden de prioridad:
+  `YA_CONFIRMADA`, `SEMANA_EN_CURSO`, `JORNADA_ABIERTA` (hay una jornada abierta que aún no pasa de
+  `alertaJornadaHoras`, p. ej. un turno del domingo que sigue el lunes) o `SOLICITUDES_PENDIENTES`.
 - **Errores:** 422 `VALIDACION` (`detalles.lunes`) si la fecha no es un lunes válido.
 - **Reglas:** `cerrada` = ya terminó el domingo. `solicitudesPendientes` cuenta las solicitudes pendientes de la
-  persona cuya `ts` cae en esa semana.
+  persona que **afectan** esa semana, con la regla de la jornada: si corrige una checada (`checadaId`), cuenta la
+  semana de la jornada de esa checada; si no, una `ENTRADA` cuenta en su día y cualquier otro tipo en el de la última
+  `ENTRADA` vigente de las 24 h previas (o en su propio día si no hay). Así, corregir la `SALIDA` del lunes 00:30 de
+  un turno que empezó el domingo bloquea la semana del domingo. Los días `incompleta` o `abiertaVencida` no bloquean
+  la confirmación: la UI avisa antes de confirmar.
 
 ### `POST /api/v1/registro/semanas/:lunes/confirmacion`
 
 - **Rol:** cualquier sesión. **Request:** sin cuerpo.
 - **Response 201:** `ConfirmacionSemana` `{ id, personaId, semana, confirmadaEn, minutosTotales }`.
-- **Errores:** 409 con `codigo` = el motivo (`SEMANA_EN_CURSO`, `SOLICITUDES_PENDIENTES`, `YA_CONFIRMADA`); 422 como
+- **Errores:** 409 con `codigo` = el motivo (`YA_CONFIRMADA`, `SEMANA_EN_CURSO`, `JORNADA_ABIERTA`,
+  `SOLICITUDES_PENDIENTES`); 422 como
   en el GET.
 - **Reglas:** `confirmadaEn` es la hora del servidor; `minutosTotales` es una foto del total al confirmar (si después
   se aprueba una corrección de esa semana, la confirmación no cambia). Bitácora: `semana.confirmada`.
@@ -220,16 +227,20 @@ resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
 ### `GET /api/v1/solicitudes`
 
 - **Rol:** `empleado` ve solo las suyas; `admin` ve todas.
-- **Query:** `estado` (opcional), `personaId` (solo admin), `pagina` (1), `tamanoPagina` (20, máx. 100).
+- **Query:** `estado` (opcional; otro valor da 422 `VALIDACION` con `detalles.estado`), `personaId` (solo admin; a un
+  empleado se le ignora), `pagina` (1), `tamanoPagina` (20, máx. 100).
 - **Response 200:** `Lista<Solicitud>`, más reciente primero (`creadaEn`).
 
 ### `POST /api/v1/solicitudes`
 
 - **Rol:** cualquier sesión. **Request:** `{ "tipo": "SALIDA", "ts": "2026-11-26T00:30:00.000Z", "motivo": "…", "checadaId"?: "…" }`.
 - **Response 201:** `Solicitud` con `estado` = `pendiente`.
-- **Errores:** 422 `VALIDACION` con `detalles` por campo: `tipo` (no válido), `ts` (falta o es futura), `motivo`
-  (mínimo 10 caracteres sin contar espacios de los extremos), `checadaId` (no existe o es de otra persona).
-- **Reglas:** nunca modifica checadas; si se aprueba (Entrega 5) se crea una checada nueva con `corrigeA` =
+- **Errores:**
+  - 422 `VALIDACION` con `detalles` por campo: `tipo` (no válido, o distinto del tipo de la checada que se corrige),
+    `ts` (falta, es futura o es anterior a `retencionAnios`), `motivo` (mínimo 10 caracteres sin contar espacios de
+    los extremos), `checadaId` (no existe, es de otra persona o ya fue corregida).
+  - 409 `SOLICITUD_DUPLICADA` si ya hay una solicitud pendiente para esa `checadaId`.
+- **Reglas:** nunca modifica checadas; si se aprueba (Entrega 6) se crea una checada nueva con `corrigeA` =
   `checadaId`. Bitácora: `solicitud.creada`.
 
 ## Solo demo (no implementar en la Fase 2)

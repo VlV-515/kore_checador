@@ -151,9 +151,21 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Decisión:** las horas usan solo checadas vigentes (una corrección reemplaza a la checada que corrige, sin borrarla).
   Una jornada abierta suma horas hasta `alertaJornadaHoras`; pasado ese umbral se marca `abiertaVencida` y no suma,
   para que una salida olvidada no infle la semana (antes llegaba a 60 h). La persona lo corrige con una solicitud.
+- **Decisión:** una jornada `incompleta` (otra ENTRADA sin SALIDA previa) tampoco suma, aunque tuviera comida:
+  misma regla que la vencida y que el texto de la UI.
+- **Decisión:** no se confirma una semana con una jornada abierta aún vigente (409 `JORNADA_ABIERTA`); los días sin
+  salida (incompletos o vencidos) sí se pueden confirmar, con un aviso en el modal.
+- **Decisión:** una solicitud cuenta como pendiente en la semana de la jornada que afecta (regla de la ENTRADA), no en
+  la de su propia `ts`. Solo una solicitud pendiente por checada y del mismo tipo que la checada corregida.
 - **Consecuencia:** la confirmación guarda una foto de `minutosTotales`; una corrección aprobada después no la altera.
 
 ## ADR-024 · Confirmar semana deshabilitado con motivo visible (Entrega 3)
 
 - **Decisión:** el botón "Confirmar semana" se deshabilita cuando `puedeConfirmar` es `false` y la tarjeta explica el
   motivo que da el servidor. El servidor sigue validando: un 409 se muestra con su mensaje y se recarga la semana.
+
+## ADR-025 · Corregir una checada concreta desde Checar (Entrega 3)
+
+- **Decisión:** el detalle de la checada (drawer de Checar) ofrece "Solicitar corrección", que abre el mismo modal con
+  el tipo fijo y envía `checadaId`. Desde Mi registro la solicitud es por día (sin `checadaId`), para checadas
+  faltantes.

@@ -141,13 +141,21 @@ export class KSelect implements ControlValueAccessor, OnInit {
   }
 
   protected alTeclaOverlay(evento: KeyboardEvent): void {
-    if (evento.key === 'Escape' || evento.key === 'Tab') {
-      if (evento.key === 'Escape') evento.preventDefault();
-      this.cerrar(evento.key === 'Escape');
+    if (evento.key === 'Escape') {
+      evento.preventDefault();
+      this.cerrar();
+    } else if (evento.key === 'Tab') {
+      // Devolver el foco al disparador antes del Tab nativo: el navegador avanza al siguiente campo.
+      this.cerrar();
     }
   }
 
   protected alSeleccionar(valores: ValorSelect[]): void {
+    if (!this.multiple() && valores.length === 0) {
+      // Selección explícita de Aria: elegir de nuevo la opción actual la des-selecciona; la conservamos.
+      this.cerrar();
+      return;
+    }
     const nuevos = this.multiple() ? valores : valores.slice(-1);
     this.valores.set(nuevos);
     const valor = this.multiple() ? nuevos : (nuevos[0] ?? null);

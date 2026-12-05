@@ -41,6 +41,19 @@ describe('KSelect', () => {
     expect(boton.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('conserva el valor al elegir de nuevo la opción actual', async () => {
+    const fixture = TestBed.createComponent(Anfitrion);
+    fixture.componentInstance.area.setValue('scm');
+    await fixture.whenStable();
+    const boton: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    boton.click();
+    await fixture.whenStable();
+    const opcion = document.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+    opcion?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.area.value).toBe('scm');
+  });
+
   it('muestra el error de requerido al marcar como tocado', async () => {
     const fixture = TestBed.createComponent(Anfitrion);
     await fixture.whenStable();

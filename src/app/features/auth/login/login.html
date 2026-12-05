@@ -1,0 +1,84 @@
+<div class="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-10">
+  <div class="flex flex-col items-center gap-3 text-center">
+    <k-logo [alto]="48" class="text-accent" etiqueta="" />
+    <h1 class="text-2xl font-semibold text-fg">Inicia sesión</h1>
+    <p class="text-sm text-muted">Registra tu jornada desde cualquier lugar.</p>
+  </div>
+
+  @if (motivo() === 'expirada') {
+    <p
+      class="flex items-start gap-2 rounded-k border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-fg"
+      role="status"
+    >
+      <k-icon name="clock" [size]="18" class="mt-0.5 text-warning" />
+      Sesión expirada. Vuelve a iniciar sesión.
+    </p>
+  }
+
+  <k-card>
+    <form class="flex flex-col gap-4" [formGroup]="formulario" (ngSubmit)="entrar()" novalidate>
+      @if (error(); as mensaje) {
+        <p
+          class="flex items-start gap-2 rounded-k border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-fg"
+          role="alert"
+        >
+          <k-icon name="alert-circle" [size]="18" class="mt-0.5 text-danger" />
+          {{ mensaje }}
+        </p>
+      }
+      <k-input
+        label="Correo"
+        type="email"
+        formControlName="correo"
+        autocomplete="username"
+        placeholder="nombre@demo.kore.test"
+      />
+      <k-input
+        label="Contraseña"
+        type="password"
+        formControlName="contrasena"
+        autocomplete="current-password"
+      />
+      <div class="flex justify-end">
+        <a routerLink="/recuperar" class="text-sm">¿Olvidaste tu contraseña?</a>
+      </div>
+      <k-button label="Entrar" type="submit" icon="log-in" [block]="true" [loading]="enviando()" />
+    </form>
+  </k-card>
+
+  @if (demo) {
+    <section
+      class="rounded-k-lg border border-dashed border-accent/60 bg-accent/5 p-4"
+      aria-labelledby="titulo-demo"
+    >
+      <h2 id="titulo-demo" class="flex items-center gap-2 text-sm font-semibold text-fg">
+        <k-icon name="wand" [size]="16" class="text-accent-fg" /> Modo demo
+      </h2>
+      <p class="mt-1 text-xs text-muted">
+        Datos ficticios. Nada sale de tu navegador; al recargar, los datos vuelven a la semilla.
+      </p>
+      <ul class="mt-3 flex flex-col gap-2">
+        @for (u of usuariosDemo; track u.correo) {
+          <li
+            class="flex flex-wrap items-center justify-between gap-2 rounded-k border border-line bg-surface px-3 py-2"
+          >
+            <div class="min-w-0 text-xs">
+              <p class="font-semibold text-fg">{{ u.rol }} · {{ u.nombre }}</p>
+              <p class="font-mono text-muted">{{ u.correo }} / {{ u.contrasena }}</p>
+            </div>
+            <k-button
+              [label]="'Usar ' + u.rol.toLowerCase()"
+              color="secondary"
+              size="sm"
+              (onClick)="usarDemo(u.correo, u.contrasena)"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <p class="text-center text-xs text-muted">
+    <a routerLink="/aviso-privacidad">Aviso de privacidad</a>
+  </p>
+</div>

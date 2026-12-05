@@ -1,7 +1,7 @@
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div class="flex flex-col gap-3">
-      <h1 class="text-2xl font-semibold text-fg">Personas</h1>
+      <h1 #titulo class="text-2xl font-semibold text-fg outline-none" tabindex="-1">Personas</h1>
       <app-nav-personas />
     </div>
     <k-button label="Invitar persona" icon="plus" (onClick)="invitar()" />
@@ -52,11 +52,6 @@
         No pudimos actualizar la lista; se muestran los últimos datos.
       </p>
     }
-    <p class="sr-only" role="status" aria-live="polite">
-      @if (!cargando() && lista(); as l) {
-        {{ l.total === 1 ? '1 persona' : l.total + ' personas' }}
-      }
-    </p>
     <k-table
       etiqueta="Personas"
       [columnas]="columnas"

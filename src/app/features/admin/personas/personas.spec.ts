@@ -75,7 +75,7 @@ describe('Personas', () => {
     expect(texto).toContain('Ana Prueba');
     expect(texto).toContain('Cadena de suministro');
     expect(texto).toContain('Invitación vencida');
-    expect(texto).toContain('2 personas');
+    expect(texto).toContain('1–2 de 2');
   });
 
   it('ordenar manda el orden descendente y vuelve a la página 1', async () => {
@@ -109,5 +109,33 @@ describe('Personas', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(
       'No pudimos cargar las personas',
     );
+  });
+
+  it('no ofrece darse de baja en la propia fila', () => {
+    const { fixture } = crear();
+    const c = fixture.componentInstance as unknown as {
+      esYo(p: PersonaAdmin): boolean;
+      acciones(p: PersonaAdmin): { valor: string }[];
+    };
+    vi.spyOn(c, 'esYo').mockReturnValue(true);
+    expect(c.acciones(persona({})).map((a) => a.valor)).toEqual(['editar']);
+    (c.esYo as unknown as { mockReturnValue(v: boolean): void }).mockReturnValue(false);
+    expect(c.acciones(persona({})).map((a) => a.valor)).toEqual(['editar', 'baja']);
+  });
+
+  it('confirmar la baja llama al servidor y recarga la lista', async () => {
+    const { fixture, http } = crear();
+    http.expectOne((r) => r.url === '/api/v1/personas').flush(lista([persona({ id: 'p-9' })]));
+    const c = fixture.componentInstance as unknown as {
+      alElegir(p: PersonaAdmin, a: string): void;
+      confirmar(): void;
+    };
+    c.alElegir(persona({ id: 'p-9' }), 'baja');
+    c.confirmar();
+    const req = http.expectOne('/api/v1/personas/p-9/baja');
+    expect(req.request.method).toBe('POST');
+    req.flush(persona({ id: 'p-9', estado: 'baja' }));
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/v1/personas').flush(lista([]));
   });
 });

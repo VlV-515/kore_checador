@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -68,6 +78,12 @@ export class Personas {
   private readonly personas = inject(PersonasService);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
+  private readonly injector = inject(Injector);
+  private readonly titulo = viewChild.required<ElementRef<HTMLElement>>('titulo');
+  /** Tras una baja o cancelación la fila pierde su menú: el foco va al título al recargar. */
+  private enfocarTitulo = false;
+  /** Persona con una petición de reenvío en curso (evita dos correos por doble clic). */
+  protected readonly reenviando = signal<string | null>(null);
 
   protected readonly fechaHoraMx = fechaHoraMx;
   protected readonly tamanoPagina = TAMANO_PAGINA;
@@ -168,9 +184,18 @@ export class Personas {
         takeUntilDestroyed(),
       )
       .subscribe((l) => {
+        // Si la página quedó vacía (bajas con filtro, última página), se va a la última con datos.
+        if (l && !l.items.length && l.total > 0 && this.pagina() > 1) {
+          this.pagina.set(Math.ceil(l.total / TAMANO_PAGINA));
+          return;
+        }
         this.cargando.set(false);
         this.error.set(!l);
         if (l) this.lista.set(l);
+        if (this.enfocarTitulo) {
+          this.enfocarTitulo = false;
+          afterNextRender(() => this.titulo().nativeElement.focus(), { injector: this.injector });
+        }
       });
   }
 
@@ -195,10 +220,15 @@ export class Personas {
       ];
     }
     if (p.estado === 'activo') {
-      return [
-        { valor: 'editar', label: 'Cambiar rol o área', icon: 'edit' },
-        { valor: 'baja', label: 'Dar de baja', icon: 'trash', peligro: true },
-      ];
+      const editar: KMenuItem<Accion> = {
+        valor: 'editar',
+        label: 'Cambiar rol o área',
+        icon: 'edit',
+      };
+      // Nadie se da de baja a sí mismo (el servidor también lo impide: 409 AUTO_BAJA).
+      return this.esYo(p)
+        ? [editar]
+        : [editar, { valor: 'baja', label: 'Dar de baja', icon: 'trash', peligro: true }];
     }
     return [];
   }
@@ -224,15 +254,21 @@ export class Personas {
         this.formularioAbierto.set(true);
         break;
       case 'reenviar':
+        if (this.reenviando()) return;
+        this.reenviando.set(p.id);
         this.personas.reenviarInvitacion(p.id).subscribe({
           next: () => {
+            this.reenviando.set(null);
             this.toast.exito(
               `Enviamos un enlace nuevo a ${p.correo}; el anterior ya no sirve.`,
               'Invitación reenviada',
             );
             this.recargar();
           },
-          error: (e: unknown) => this.avisarError(e),
+          error: (e: unknown) => {
+            this.reenviando.set(null);
+            this.avisarError(e);
+          },
         });
         break;
       case 'cancelar':
@@ -245,7 +281,7 @@ export class Personas {
 
   protected confirmar(): void {
     const c = this.confirmacion();
-    if (!c) return;
+    if (!c || this.procesando()) return;
     this.procesando.set(true);
     const peticion: Observable<unknown> =
       c.accion === 'baja'
@@ -261,6 +297,7 @@ export class Personas {
             : `La invitación de ${c.persona.nombre} quedó cancelada.`,
           c.accion === 'baja' ? 'Persona dada de baja' : 'Invitación cancelada',
         );
+        this.enfocarTitulo = true;
         this.recargar();
       },
       error: (e: unknown) => {

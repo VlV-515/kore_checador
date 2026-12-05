@@ -33,6 +33,8 @@
       formControlName="areaId"
       placeholder="Elige el área"
     />
+    <!-- Enter en un campo envía el formulario (las acciones del drawer quedan fuera del <form>). -->
+    <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>
   </form>
   <k-button kDrawerAcciones label="Cancelar" color="secondary" (onClick)="abierto.set(false)" />
   <k-button

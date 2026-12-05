@@ -59,7 +59,7 @@ export class PersonaFormulario {
   );
 
   protected readonly formulario = this.fb.group({
-    nombre: ['', [Validators.required, Validators.minLength(3)]],
+    nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
     correo: ['', [Validators.required, Validators.email]],
     rol: this.fb.control<Rol | null>('empleado', Validators.required),
     areaId: this.fb.control<string | null>(null, Validators.required),
@@ -92,6 +92,7 @@ export class PersonaFormulario {
   }
 
   protected guardar(): void {
+    if (this.enviando()) return;
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;

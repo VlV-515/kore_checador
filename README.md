@@ -31,6 +31,7 @@ En construcción por entregas (ver [ROADMAP.md](ROADMAP.md)).
 | 2 · Checar                    | Home del empleado mobile-first: reloj con la hora del servidor, botón con la acción válida, horas del día sin la comida, timeline y detalle de cada checada con su hash encadenado (SHA-256)                         |
 | 3 · Mi registro y solicitudes | Semana de lunes a domingo con horas por día, total contra el límite de 46 h y confirmación semanal; solicitudes de corrección con motivo que nunca modifican la checada original                                     |
 | 4 · Tablero admin             | Quién está en jornada, en comida o fuera ahora; KPIs del día y de la semana; alertas (jornada sin salida, límite semanal, solicitudes, semana sin confirmar) con link al detalle; filtro por área; se actualiza solo |
+| 5 · Personas y áreas          | Lista de personas con búsqueda, filtros, orden y paginación; invitar, reenviar o cancelar invitaciones; cambiar rol o área; bajas que conservan los registros; catálogo de áreas; todo queda en la bitácora          |
 
 ## Stack
 

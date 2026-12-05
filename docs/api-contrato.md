@@ -248,8 +248,9 @@ resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
 ### `GET /api/v1/areas`
 
 - **Rol:** cualquier sesión.
-- **Response 200:** `Lista<Area>` (`{ id, clave, nombre, activa }`) ordenada por nombre, en una sola página (catálogo
-  corto). Incluye las inactivas; los filtros de la UI solo ofrecen las activas.
+- **Response 200:** `Lista<Area>` (`{ id, clave, nombre, activa, personas? }`) ordenada por nombre, en una sola página
+  (catálogo corto). Incluye las inactivas; los filtros de la UI solo ofrecen las activas. `personas` (activas o
+  invitadas en el área) solo viene para `admin` (desde la Entrega 5).
 
 ### `GET /api/v1/tablero`
 
@@ -292,6 +293,76 @@ resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
     `alertaSemanaSinConfirmar` está activa y la persona, activa desde antes del lunes de la semana anterior, no la
     confirmó. Orden:
     jornada larga, límite, solicitudes, confirmaciones; luego por nombre.
+
+## Personas y áreas (Entrega 5)
+
+Todos los endpoints de esta sección son solo para `admin` (403 `SIN_PERMISO` para empleados) y dejan rastro en la
+bitácora (`db.registrar(actor, accion, entidad, id, antes?, despues?)`). Una persona nunca se borra: la baja conserva
+checadas, solicitudes y confirmaciones.
+
+`PersonaAdmin` = `Persona` + `invitacion?` (`{ id, estado: 'pendiente' | 'vencida', creadaEn, expiraEn }`, solo para
+personas `invitado`).
+
+### `GET /api/v1/personas`
+
+- **Query:** `busqueda` (nombre o correo, sin distinguir mayúsculas ni acentos), `areaId`, `rol` (`empleado` |
+  `admin`), `estado` (`invitado` | `activo` | `baja`), `orden` (`nombre` | `area` | `creadaEn`; con `-` al inicio,
+  descendente; por defecto `nombre`), `pagina`, `tamanoPagina` (por defecto 20, máximo 100).
+- **Response 200:** `Lista<PersonaAdmin>`.
+- **Errores:** 422 `VALIDACION` con `detalles` por filtro inválido (área inexistente, rol, estado u orden desconocido).
+
+### `POST /api/v1/personas` — invitar
+
+- **Body:** `InvitarPersonaRequest` `{ nombre, correo, rol, areaId }`.
+- **Response 201:** `PersonaAdmin` en estado `invitado` con su invitación pendiente.
+- **Reglas:**
+  - El correo se guarda en minúsculas y es único: 409 `CORREO_DUPLICADO` con `detalles.correo`.
+  - Excepción: si el correo es de una persona en `baja` que **nunca activó** su cuenta (invitación cancelada), se
+    reutiliza ese registro (`persona.reinvitada` en la bitácora) en lugar de crear otro.
+  - Crea la invitación (vigencia 72 h) y un token de un solo uso, deja sin efecto los enlaces anteriores y envía el
+    correo de invitación. Bitácora: `invitacion.creada`.
+- **Errores:** 422 `VALIDACION` (`nombre` < 3 caracteres, correo inválido, rol desconocido, área inexistente o
+  inactiva), 409 `CORREO_DUPLICADO`.
+
+### `PATCH /api/v1/personas/:id`
+
+- **Body:** `ActualizarPersonaRequest` `{ rol?, areaId? }` (nombre y correo no cambian).
+- **Response 200:** `PersonaAdmin`. Bitácora: `persona.actualizada` con `antes` y `despues` (solo si algo cambió).
+- **Errores:** 404 `NO_ENCONTRADO`, 409 `PERSONA_DE_BAJA`, 409 `AUTO_ROL` (el admin no cambia su propio rol), 422
+  `VALIDACION` (rol desconocido, área inexistente o inactiva).
+
+### `POST /api/v1/personas/:id/baja`
+
+- **Response 200:** `PersonaAdmin` en `baja` con `bajaEn`. Su sesión deja de valer de inmediato (cualquier petición da 401) y el login responde como credenciales incorrectas. Bitácora: `persona.baja`.
+- **Errores:** 409 `AUTO_BAJA` (el admin no se da de baja a sí mismo), 409 `NO_ACTIVO` (una persona `invitado` se
+  cancela, no se da de baja), 409 `YA_DE_BAJA`.
+
+### `POST /api/v1/personas/:id/invitacion` — reenviar
+
+- **Response 200:** `PersonaAdmin` con la nueva invitación (72 h desde ahora). El enlace anterior deja de funcionar y se
+  envía un correo nuevo. Bitácora: `invitacion.reenviada`.
+- **Errores:** 409 `NO_INVITADO` si la persona no está `invitado`.
+
+### `DELETE /api/v1/personas/:id/invitacion` — cancelar
+
+- **Response 204.** La invitación queda `cancelada` y la persona pasa a `baja` (el enlace deja de funcionar). El correo
+  se puede volver a invitar. Bitácora: `invitacion.cancelada`.
+- **Errores:** 409 `NO_INVITADO`.
+
+### `POST /api/v1/areas`
+
+- **Body:** `CrearAreaRequest` `{ clave, nombre }`. `clave`: 2 a 6 letras, se guarda en mayúsculas y no cambia después;
+  `nombre`: 2 a 60 caracteres.
+- **Response 201:** `Area` activa. Bitácora: `area.creada`.
+- **Errores:** 422 `VALIDACION`, 409 `CLAVE_DUPLICADA` con `detalles.clave`.
+
+### `PATCH /api/v1/areas/:id`
+
+- **Body:** `ActualizarAreaRequest` `{ nombre?, activa? }`.
+- **Response 200:** `Area`. Bitácora: `area.actualizada` con `antes` y `despues`.
+- **Reglas:** un área no se borra (la usan checadas y registros). Solo se desactiva si no tiene personas `activo` ni
+  `invitado`: si no, 409 `AREA_CON_PERSONAS`. Un área inactiva no se ofrece al invitar ni al cambiar de área.
+- **Errores:** 404 `NO_ENCONTRADO`, 422 `VALIDACION`, 409 `AREA_CON_PERSONAS`.
 
 ## Solo demo (no implementar en la Fase 2)
 

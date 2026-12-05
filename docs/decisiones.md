@@ -187,3 +187,22 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
   las horas y las alertas de la persona. Se puede compartir el enlace y el botón "atrás" lo cierra. Cuando existan
   Registros (Entrega 6) el drawer enlazará a ellos. Al cerrarlo se regresa en el historial si se abrió desde la
   pantalla; si se llegó por enlace directo, se quita el parámetro sin agregar otra entrada.
+
+## ADR-028 · Bajas sin borrar y reglas contra el autobloqueo (Entrega 5)
+
+- **Decisión:** las personas nunca se borran. La baja conserva sus registros para consulta y exportación, invalida su
+  sesión y el login le responde como credenciales incorrectas (sin revelar que existe). El admin no puede darse de baja
+  ni cambiar su propio rol, para que siempre quede al menos quien administra.
+- **Decisión:** cancelar una invitación deja a la persona en `baja`. Como nunca activó la cuenta, su correo se puede
+  volver a invitar y se reutiliza el mismo registro; el correo de una persona que sí trabajó y se dio de baja no se
+  reutiliza (409), para no mezclar historiales.
+- **Decisión:** un área no se borra y solo se desactiva cuando ya no tiene personas activas ni invitadas; la clave es
+  inmutable porque identifica el área en exportaciones.
+- **Consecuencia:** reactivar a una persona dada de baja queda fuera de la Fase 1 (no lo pide el prompt); se anotará
+  como pendiente.
+
+## ADR-029 · Menú de acciones en la capa superior (Entrega 5)
+
+- **Decisión:** el panel de `k-menu` se muestra como popover manual (capa superior del navegador) y se coloca con la
+  posición del disparador; se recoloca con scroll o cambio de tamaño. Así no lo recorta el contenedor con scroll
+  horizontal de `k-table`. Sin dependencias nuevas (Popover API nativa; en pruebas sin la API se usa la clase `hidden`).

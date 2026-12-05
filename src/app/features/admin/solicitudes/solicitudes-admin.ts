@@ -68,7 +68,6 @@ export class SolicitudesAdmin {
   protected readonly columnas: KTableColumna[] = [
     { clave: 'persona', titulo: 'Persona' },
     { clave: 'correccion', titulo: 'Corrección' },
-    { clave: 'motivo', titulo: 'Motivo', ocultarEnMovil: true },
     { clave: 'estado', titulo: 'Estado' },
     { clave: 'acciones', titulo: 'Acciones', tituloOculto: true, alinear: 'fin' },
   ];

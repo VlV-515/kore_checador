@@ -60,10 +60,8 @@
           <span class="text-xs text-muted">
             {{ fila.checadaId ? 'Corrige una checada' : 'Checada faltante' }}
           </span>
+          <p class="line-clamp-2 max-w-56 text-xs text-fg sm:max-w-xs">{{ fila.motivo }}</p>
         </div>
-      </ng-template>
-      <ng-template kCelda="motivo" let-fila>
-        <p class="line-clamp-2 max-w-xs text-fg">{{ fila.motivo }}</p>
       </ng-template>
       <ng-template kCelda="estado" let-fila>
         <div class="flex flex-col items-start gap-1">

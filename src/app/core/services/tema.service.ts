@@ -17,16 +17,17 @@ export class TemaService {
     effect(() => {
       const tema = this.tema();
       this.documento.documentElement.setAttribute('data-theme', tema);
-      try {
-        localStorage.setItem(LLAVE_TEMA, tema);
-      } catch {
-        // almacenamiento no disponible (modo privado): el tema vive solo en memoria
-      }
     });
   }
 
+  /** Cambia el tema y lo persiste: solo una elección explícita fija el tema (si no, manda el SO). */
   alternar(): void {
     this.tema.update((t) => (t === 'dark' ? 'light' : 'dark'));
+    try {
+      localStorage.setItem(LLAVE_TEMA, this.tema());
+    } catch {
+      // almacenamiento no disponible (modo privado): el tema vive solo en memoria
+    }
   }
 
   private leerInicial(): Tema {

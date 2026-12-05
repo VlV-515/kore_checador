@@ -1,0 +1,104 @@
+<div class="flex flex-col gap-1.5">
+  @if (label()) {
+    <label [id]="idLabel" [for]="id" class="text-sm font-medium text-fg">
+      {{ label() }}
+      @if (requerido()) {
+        <span class="text-danger" aria-hidden="true">*</span>
+      }
+    </label>
+  }
+
+  <button
+    #disparador
+    cdkOverlayOrigin
+    #origen="cdkOverlayOrigin"
+    type="button"
+    role="combobox"
+    aria-haspopup="listbox"
+    [id]="id"
+    [disabled]="inactivo()"
+    [attr.aria-expanded]="abierto()"
+    [attr.aria-controls]="abierto() ? idLista : null"
+    [attr.aria-labelledby]="label() ? idLabel + ' ' + id : null"
+    [attr.aria-invalid]="mensajeError() ? 'true' : null"
+    [attr.aria-describedby]="describedBy()"
+    [attr.aria-required]="requerido() || null"
+    class="flex h-10 w-full items-center justify-between gap-2 rounded-k border bg-bg px-3 text-left text-sm text-fg hover:border-muted focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+    [class.border-danger]="mensajeError()"
+    [class.border-line-strong]="!mensajeError()"
+    (click)="alternar()"
+    (keydown)="alTeclaDisparador($event)"
+    (blur)="alSalir()"
+  >
+    <span class="truncate" [class.text-muted]="!texto()">{{ texto() || placeholder() }}</span>
+    <k-icon
+      name="chevron-down"
+      [size]="18"
+      class="text-muted transition-transform"
+      [class.rotate-180]="abierto()"
+    />
+  </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origen"
+    [cdkConnectedOverlayOpen]="abierto()"
+    [cdkConnectedOverlayWidth]="ancho()"
+    [cdkConnectedOverlayPositions]="posiciones"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+    (backdropClick)="cerrar(false)"
+    (overlayKeydown)="alTeclaOverlay($event)"
+    (attach)="alAdjuntar()"
+    (detach)="cerrar(false)"
+  >
+    <ul
+      #lista
+      ngListbox
+      focusMode="activedescendant"
+      selectionMode="explicit"
+      [id]="idLista"
+      [multi]="multiple()"
+      [values]="valores()"
+      (valuesChange)="alSeleccionar($event)"
+      [attr.aria-labelledby]="label() ? idLabel : null"
+      [attr.aria-label]="label() ? null : placeholder()"
+      class="max-h-64 overflow-auto rounded-k border border-line-strong bg-surface p-1 shadow-lg outline-none focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      @for (opcion of options(); track $index) {
+        <li
+          ngOption
+          [value]="opcion.value"
+          [label]="opcion.label"
+          [disabled]="!!opcion.disabled"
+          class="flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm text-fg hover:bg-surface-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-selected:font-medium aria-selected:text-accent-fg data-[active=true]:bg-surface-2 data-[active=true]:outline-1 data-[active=true]:outline-ring"
+        >
+          @if (multiple()) {
+            <span
+              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-line-strong"
+              [class.bg-accent]="valores().includes(opcion.value)"
+              [class.border-accent]="valores().includes(opcion.value)"
+              aria-hidden="true"
+            >
+              @if (valores().includes(opcion.value)) {
+                <k-icon name="check" [size]="12" class="text-on-accent" />
+              }
+            </span>
+          }
+          <span class="flex-1 truncate">{{ opcion.label }}</span>
+          @if (!multiple() && valores().includes(opcion.value)) {
+            <k-icon name="check" [size]="16" />
+          }
+        </li>
+      } @empty {
+        <li class="px-3 py-2 text-sm text-muted">Sin opciones</li>
+      }
+    </ul>
+  </ng-template>
+
+  @if (mensajeError() && !hideError()) {
+    <p [id]="idError" class="text-xs text-danger" aria-live="polite">{{ mensajeError() }}</p>
+  } @else if (hint()) {
+    <p [id]="idHint" class="text-xs text-muted">{{ hint() }}</p>
+  }
+</div>

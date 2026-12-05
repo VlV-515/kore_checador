@@ -254,7 +254,7 @@
   </div>
 
   <k-card
-    titulo="k-badge, k-stat y k-timeline"
+    titulo="k-badge, k-stat, k-progress y k-timeline"
     descripcion="Estados, indicadores y eventos del día"
     icon="activity"
   >
@@ -278,6 +278,21 @@
         />
         <k-stat label="Semana" valor="44 h" detalle="Límite 46 h" icon="calendar" tono="warning" />
         <k-stat label="Cargando" [loading]="true" icon="activity" />
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <k-progress
+          [valor]="30"
+          [max]="46"
+          etiqueta="Horas contra el límite"
+          textoValor="30 h de 46 h"
+        />
+        <k-progress
+          [valor]="50"
+          [max]="46"
+          etiqueta="Semana sobre el límite"
+          textoValor="50 h de 46 h"
+          tono="warning"
+        />
       </div>
       <k-timeline [items]="eventos" [seleccionable]="true" (itemClick)="alElegirEvento($event)" />
     </div>

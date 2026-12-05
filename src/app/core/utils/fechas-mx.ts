@@ -1,0 +1,112 @@
+/**
+ * Utilidades de fecha para mostrar en hora de México.
+ * Regla: todo se guarda en UTC ISO-8601 y solo se convierte al mostrar.
+ */
+export const ZONA_MX = 'America/Mexico_City';
+export const LOCALE_MX = 'es-MX';
+
+const formatoHora = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: ZONA_MX,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const formatoHoraSeg = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: ZONA_MX,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+const formatoFecha = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: ZONA_MX,
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
+
+const formatoFechaLarga = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: ZONA_MX,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+
+const formatoFechaHora = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: ZONA_MX,
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const formatoPartes = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONA_MX,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+type Entrada = string | number | Date;
+
+function aDate(valor: Entrada): Date {
+  return valor instanceof Date ? valor : new Date(valor);
+}
+
+/** `14:05` en hora de México. */
+export function horaMx(valor: Entrada, conSegundos = false): string {
+  return (conSegundos ? formatoHoraSeg : formatoHora).format(aDate(valor));
+}
+
+/** `04 dic 2026` en hora de México. */
+export function fechaMx(valor: Entrada): string {
+  return formatoFecha.format(aDate(valor));
+}
+
+/** `viernes, 4 de diciembre`. */
+export function fechaLargaMx(valor: Entrada): string {
+  return formatoFechaLarga.format(aDate(valor));
+}
+
+/** `04 dic 2026, 14:05`. */
+export function fechaHoraMx(valor: Entrada): string {
+  return formatoFechaHora.format(aDate(valor));
+}
+
+export interface PartesMx {
+  anio: number;
+  mes: number;
+  dia: number;
+  hora: number;
+  minuto: number;
+  segundo: number;
+}
+
+/** Componentes de la fecha en la zona de México. */
+export function partesMx(valor: Entrada): PartesMx {
+  const partes = Object.fromEntries(
+    formatoPartes.formatToParts(aDate(valor)).map((p) => [p.type, p.value]),
+  );
+  return {
+    anio: Number(partes['year']),
+    mes: Number(partes['month']),
+    dia: Number(partes['day']),
+    hora: Number(partes['hour']),
+    minuto: Number(partes['minute']),
+    segundo: Number(partes['second']),
+  };
+}
+
+/** Clave de día `YYYY-MM-DD` según el calendario de México. */
+export function diaClaveMx(valor: Entrada): string {
+  const p = partesMx(valor);
+  return `${p.anio}-${String(p.mes).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`;
+}

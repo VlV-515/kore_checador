@@ -67,4 +67,19 @@ describe('slack.handler', () => {
     expect(r.texto).toContain('sin una ENTRADA');
     await expect(enviar('   ')).rejects.toMatchObject({ status: 422 });
   });
+
+  it('dos "comida" simultáneos resuelven el tipo en la cola: inicio y fin, sin bifurcar la cadena', async () => {
+    await enviar('/checar entrada');
+    const [a, b] = await Promise.all([enviar('/checar comida'), enviar('/checar comida')]);
+    expect([a.checada?.tipo, b.checada?.tipo].sort()).toEqual(['FIN_COMIDA', 'INICIO_COMIDA']);
+    expect(await verificarCadena(db.checadasDe('p-003'))).toBe(true);
+  });
+
+  it('no confunde opciones con propiedades heredadas del objeto', async () => {
+    const total = db.checadas.length;
+    for (const texto of ['/checar constructor', '/checar tostring', '/checar __proto__']) {
+      expect((await enviar(texto)).tipo).toBe('error');
+    }
+    expect(db.checadas.length).toBe(total);
+  });
 });

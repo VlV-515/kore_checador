@@ -7,7 +7,7 @@ import { db } from '../mock-db';
 import { vigentes } from '../registro';
 import type { Ruta } from '../router';
 import { requiereSesion } from '../sesion';
-import { agenteDe, jornadaHoy, registrarChecada } from './checadas.handler';
+import { TipoSolicitado, agenteDe, jornadaHoy, registrarChecada } from './checadas.handler';
 
 const AYUDA =
   'Comandos: /checar entrada · /checar comida (inicio o fin, según tu estado) · /checar salida · /checar estado';
@@ -62,12 +62,12 @@ async function comando(ctx: ContextoPeticion) {
       (arg === '' ? `\n${AYUDA}` : '');
     return ok(respuesta('info', texto, hoy.estado));
   }
-  const tipos: Record<string, TipoChecada> = {
+  const tipos: Record<string, TipoSolicitado> = {
     entrada: 'ENTRADA',
     salida: 'SALIDA',
-    comida: estado === 'en_comida' ? 'FIN_COMIDA' : 'INICIO_COMIDA',
+    comida: 'COMIDA',
   };
-  const tipo = tipos[arg];
+  const tipo = Object.hasOwn(tipos, arg) ? tipos[arg] : undefined;
   if (!tipo) {
     return ok(respuesta('error', `"${arg}" no es una opción de /checar. ${AYUDA}`, estado));
   }
@@ -77,7 +77,7 @@ async function comando(ctx: ContextoPeticion) {
     return ok(
       respuesta(
         'ok',
-        `${HECHO[tipo]} a las ${horaMx(checada.ts)}. Hoy llevas ${formatoHoras(hoy.minutosTrabajados)}.`,
+        `${HECHO[checada.tipo]} a las ${horaMx(checada.ts)}. Hoy llevas ${formatoHoras(hoy.minutosTrabajados)}.`,
         hoy.estado,
         { checada },
       ),
@@ -85,7 +85,7 @@ async function comando(ctx: ContextoPeticion) {
   } catch (e) {
     // Secuencia inválida: el bot lo explica en lugar de fallar.
     if (e instanceof ApiFalla && e.status === 409) {
-      return ok(respuesta('error', e.cuerpo.mensaje, estado));
+      return ok(respuesta('error', e.cuerpo.mensaje, jornadaHoy(persona.id).estado));
     }
     throw e;
   }

@@ -72,13 +72,16 @@ function registrar(ctx: ContextoPeticion) {
   return registrarChecada(persona.id, tipo, 'web', agenteDe(ctx)).then((c) => creado(c));
 }
 
+/** `COMIDA` = inicio o fin de comida según el estado al momento de registrar (comando `/checar comida`). */
+export type TipoSolicitado = TipoChecada | 'COMIDA';
+
 /**
  * Registra una checada con las reglas del servidor (secuencia, hora monótona, IP, hash encadenado y bitácora) dentro
  * de la cola de la persona. La usan la web (`POST /checadas`) y el bot de Slack. 409 `SECUENCIA_INVALIDA` si no toca.
  */
 export function registrarChecada(
   personaId: string,
-  tipo: TipoChecada,
+  tipo: TipoSolicitado,
   origen: OrigenChecada,
   userAgent: string,
 ): Promise<Checada> {
@@ -87,12 +90,19 @@ export function registrarChecada(
 
 async function registrarEnOrden(
   personaId: string,
-  tipo: TipoChecada,
+  solicitado: TipoSolicitado,
   origen: OrigenChecada,
   userAgent: string,
 ): Promise<Checada> {
   const previas = ordenadas(personaId);
   const estado = estadoTras(previas.at(-1)?.tipo);
+  // Se resuelve dentro de la cola: dos "comida" simultáneos no leen el mismo estado.
+  const tipo: TipoChecada =
+    solicitado === 'COMIDA'
+      ? estado === 'en_comida'
+        ? 'FIN_COMIDA'
+        : 'INICIO_COMIDA'
+      : solicitado;
   const permitidas = PERMITIDAS[estado];
   if (!permitidas.includes(tipo)) {
     const mensajes: Record<typeof estado, string> = {

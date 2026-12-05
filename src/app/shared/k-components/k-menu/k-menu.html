@@ -1,0 +1,35 @@
+<button
+  type="button"
+  ngMenuTrigger
+  [menu]="menu"
+  [attr.aria-label]="label()"
+  class="inline-flex items-center gap-2 rounded-k p-1 text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring"
+>
+  <ng-content />
+</button>
+<div
+  ngMenu
+  #menu="ngMenu"
+  (itemSelected)="seleccion.emit($event)"
+  class="absolute top-full z-50 mt-2 min-w-48 rounded-k border border-line-strong bg-surface p-1 shadow-lg data-[visible=false]:hidden"
+  [class.right-0]="alinear() === 'fin'"
+  [class.left-0]="alinear() === 'inicio'"
+>
+  <ng-template ngMenuContent>
+    <ng-content select="[kMenuEncabezado]" />
+    @for (item of items(); track item.valor) {
+      <div
+        ngMenuItem
+        [value]="item.valor"
+        class="flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm outline-none hover:bg-surface-2 focus:bg-surface-2 focus-visible:outline-1 focus-visible:outline-ring"
+        [class.text-danger]="item.peligro"
+        [class.text-fg]="!item.peligro"
+      >
+        @if (item.icon; as nombre) {
+          <k-icon [name]="nombre" [size]="16" />
+        }
+        {{ item.label }}
+      </div>
+    }
+  </ng-template>
+</div>

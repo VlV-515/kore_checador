@@ -38,4 +38,14 @@ describe('KButton', () => {
     expect(boton.getAttribute('aria-label')).toBe('Cerrar');
     expect(boton.textContent?.trim()).toBe('');
   });
+
+  it('acepta un nombre accesible más específico que el texto visible', async () => {
+    const fixture = await crear({
+      label: 'Revisar',
+      etiquetaAccesible: 'Revisar solicitud de Ana',
+    });
+    const boton: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    expect(boton.getAttribute('aria-label')).toBe('Revisar solicitud de Ana');
+    expect(boton.textContent?.trim()).toBe('Revisar');
+  });
 });

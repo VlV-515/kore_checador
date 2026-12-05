@@ -52,10 +52,19 @@ export class KButton {
   readonly block = input<boolean>(false);
   /** Muestra solo el ícono; `label` queda como nombre accesible. */
   readonly soloIcono = input<boolean>(false);
+  /**
+   * Nombre accesible más específico que el texto visible (p. ej. "Revisar solicitud de Ana" en una tabla).
+   * Debe empezar con el texto visible (WCAG 2.5.3).
+   */
+  readonly etiquetaAccesible = input<string | undefined>(undefined);
 
   // La API del ERP expone `onClick`; se conserva por compatibilidad.
   // eslint-disable-next-line @angular-eslint/no-output-on-prefix
   readonly onClick = output<void>();
+
+  protected readonly nombreAccesible = computed(
+    () => this.etiquetaAccesible() ?? (this.soloIcono() ? this.label() : null),
+  );
 
   protected readonly inactivo = computed(() => this.disabled() || this.loading());
 

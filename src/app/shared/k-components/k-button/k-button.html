@@ -4,7 +4,7 @@
   [disabled]="disabled()"
   [attr.aria-disabled]="loading() || null"
   [attr.aria-busy]="loading() || null"
-  [attr.aria-label]="soloIcono() ? label() : null"
+  [attr.aria-label]="nombreAccesible()"
   [attr.title]="soloIcono() ? label() : null"
   (click)="alClic()"
 >

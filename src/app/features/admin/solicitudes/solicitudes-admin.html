@@ -84,6 +84,11 @@
       <ng-template kCelda="acciones" let-fila>
         <k-button
           [label]="fila.estado === 'pendiente' ? 'Revisar' : 'Ver'"
+          [etiquetaAccesible]="
+            (fila.estado === 'pendiente' ? 'Revisar' : 'Ver') +
+            ' solicitud de ' +
+            (personaDe()(fila.personaId)?.nombre ?? fila.personaId)
+          "
           [color]="fila.estado === 'pendiente' ? 'primary' : 'secondary'"
           size="sm"
           (onClick)="revisar(fila)"

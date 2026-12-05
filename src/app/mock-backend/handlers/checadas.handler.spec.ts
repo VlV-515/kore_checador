@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { Checada, JornadaHoy, SesionResponse, TipoChecada } from '../../core/models';
 import { agruparJornadas } from '../../core/utils/horas';
-import { HASH_GENESIS, verificarCadena } from '../checadas';
+import { HASH_GENESIS, encadenar, hashChecada, verificarCadena } from '../checadas';
 import { mockBackendInterceptor } from '../mock-backend.interceptor';
 import { db } from '../mock-db';
 
@@ -97,5 +97,64 @@ describe('checadas.handler', () => {
       ),
     );
     expect(maximo / 60).toBeGreaterThan(46);
+  });
+
+  it('ignora hora, IP y hash enviados por el cliente', async () => {
+    const r = await firstValueFrom(
+      http.post<Checada>(
+        '/api/v1/checadas',
+        { tipo: 'ENTRADA', ts: '2020-01-01T00:00:00.000Z', ip: '1.2.3.4', hash: 'x' },
+        { headers },
+      ),
+    );
+    expect(r.ts.startsWith('2020')).toBe(false);
+    expect(r.ip).not.toBe('1.2.3.4');
+    expect(r.hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('serializa checadas simultáneas: una pasa y la otra recibe 409 sin bifurcar la cadena', async () => {
+    const resultados = await Promise.allSettled([checar('ENTRADA'), checar('ENTRADA')]);
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(resultados.find((r) => r.status === 'rejected')).toMatchObject({
+      reason: { status: 409 },
+    });
+    expect(await verificarCadena(db.checadasDe('p-003'))).toBe(true);
+  });
+
+  it('muestra en "hoy" la jornada que empezó ayer y terminó hoy', async () => {
+    const ayer = new Date(Date.now() - 20 * 3_600_000).toISOString();
+    const entrada = await encadenar(
+      'chk-prueba',
+      {
+        personaId: 'p-003',
+        tipo: 'ENTRADA',
+        ts: ayer,
+        ip: '203.0.113.9',
+        userAgent: 'x',
+        origen: 'web',
+      },
+      db.checadasDe('p-003').at(-1),
+    );
+    db.checadas.push(entrada);
+    await checar('SALIDA');
+    const j = await hoy();
+    expect(j.estado).toBe('fuera');
+    expect(j.checadas.map((c) => c.tipo)).toEqual(['ENTRADA', 'SALIDA']);
+    expect(j.minutosTrabajados).toBeGreaterThanOrEqual(20 * 60 - 1);
+  });
+
+  it('calcula el hash con el JSON canónico del contrato (vector de referencia)', async () => {
+    const hash = await hashChecada(
+      {
+        personaId: 'p-003',
+        tipo: 'ENTRADA',
+        ts: '2026-12-04T15:02:11.000Z',
+        ip: '203.0.113.10',
+        userAgent: 'Mozilla/5.0 <prueba> & "comillas"',
+        origen: 'web',
+      },
+      HASH_GENESIS,
+    );
+    expect(hash).toBe('a05cac769ab0ed0aca0d837f48af776922a513686ef0e707e15341d0bf76545d');
   });
 });

@@ -35,8 +35,11 @@ function jornadaHoy(personaId: string, ahora = new Date()): JornadaHoy {
   const checadas = ordenadas(personaId);
   const estado = estadoTras(checadas.at(-1)?.tipo);
   const hoy = diaClaveMx(ahora);
-  // Jornadas que empezaron hoy, más la abierta aunque haya empezado antes (nocturna o sin salida).
-  const jornadas = agruparJornadas(checadas, ahora).filter((j) => j.dia === hoy || j.abierta);
+  // Jornadas que empezaron hoy, la abierta aunque haya empezado antes (nocturna o sin salida) y la que
+  // terminó hoy aunque haya empezado otro día.
+  const jornadas = agruparJornadas(checadas, ahora).filter(
+    (j) => j.dia === hoy || j.abierta || diaClaveMx(j.checadas.at(-1)!.ts) === hoy,
+  );
   return {
     estado,
     permitidas: PERMITIDAS[estado],
@@ -51,15 +54,33 @@ function hoy(ctx: ContextoPeticion) {
   return ok(jornadaHoy(requiereSesion(ctx).id));
 }
 
-async function registrar(ctx: ContextoPeticion) {
+/** Una escritura a la vez por persona: validar estado + encadenar + guardar es atómico. */
+const colas = new Map<string, Promise<unknown>>();
+
+function enCola<T>(personaId: string, tarea: () => Promise<T>): Promise<T> {
+  const previa = colas.get(personaId) ?? Promise.resolve();
+  const actual = previa.then(tarea, tarea);
+  colas.set(
+    personaId,
+    actual.catch(() => undefined),
+  );
+  return actual;
+}
+
+function registrar(ctx: ContextoPeticion) {
   const persona = requiereSesion(ctx);
+  return enCola(persona.id, () => registrarEnOrden(ctx, persona.id));
+}
+
+async function registrarEnOrden(ctx: ContextoPeticion, personaId: string) {
   const tipo = (ctx.cuerpo as Partial<CrearChecadaRequest> | null)?.tipo;
   if (!tipo || !TIPOS.includes(tipo)) {
     throw new ApiFalla(422, 'VALIDACION', 'El tipo de checada no es válido.', {
       tipo: `Debe ser uno de: ${TIPOS.join(', ')}`,
     });
   }
-  const estado = estadoTras(ordenadas(persona.id).at(-1)?.tipo);
+  const previas = ordenadas(personaId);
+  const estado = estadoTras(previas.at(-1)?.tipo);
   const permitidas = PERMITIDAS[estado];
   if (!permitidas.includes(tipo)) {
     const mensajes: Record<typeof estado, string> = {
@@ -73,22 +94,25 @@ async function registrar(ctx: ContextoPeticion) {
       permitidas: permitidas.join(','),
     });
   }
-  const cadena = db.checadasDe(persona.id);
+  const cadena = db.checadasDe(personaId);
+  // Hora monótona: nunca antes de la última checada, aunque el reloj retroceda.
+  const ultima = previas.at(-1);
+  const ts = new Date(Math.max(Date.now(), ultima ? new Date(ultima.ts).getTime() + 1 : 0));
   // Hora, IP, user-agent y hash: los asigna el servidor, nunca el cliente.
   const checada = await encadenar(
     db.nuevoId('chk'),
     {
-      personaId: persona.id,
+      personaId: personaId,
       tipo,
-      ts: new Date().toISOString(),
-      ip: ipDe(persona.id),
+      ts: ts.toISOString(),
+      ip: ipDe(personaId),
       userAgent: agenteDe(ctx),
       origen: 'web',
     },
     cadena.at(-1),
   );
   db.checadas.push(checada);
-  db.registrar(persona.id, 'checada.registrada', 'checada', checada.id, undefined, {
+  db.registrar(personaId, 'checada.registrada', 'checada', checada.id, undefined, {
     tipo,
     ts: checada.ts,
     origen: checada.origen,

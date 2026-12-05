@@ -134,7 +134,11 @@ export async function generarChecadas(
       const base = inicioHoy - d * DIA;
       const plan = planPara(persona.patron, diaSemanaMx(base + 12 * 60 * MIN), rand);
       if (!plan) continue;
-      if (d > 0 && rand() < 0.05) continue; // ausencia ocasional
+      // Ausencia ocasional, nunca en los casos sembrados a propósito (jornada abierta y sobrecarga).
+      const sembrado =
+        persona.patron === 'sobrecarga' || (persona.patron === 'abierta' && d === diaAbierta);
+      const ausente = rand() < 0.05;
+      if (d > 0 && ausente && !sembrado) continue;
       if (d === 0 && SIN_CHECADAS_HOY.has(persona.id)) continue;
       if (persona.patron === 'abierta' && d < diaAbierta) continue;
       const at = (minutos: number) => base + minutos * MIN + entre(rand, 0, 59) * 1000;

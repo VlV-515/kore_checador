@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Lista, Area, Tablero as DatosTablero } from '../../../core/models';
 import { Tablero } from './tablero';
 
@@ -24,6 +24,7 @@ function datos(parcial: Partial<DatosTablero> = {}): DatosTablero {
       enJornada: 1,
       enComida: 0,
       fuera: 1,
+      jornadasSinSalida: 0,
       asistieronHoy: 1,
       minutosHoy: 120,
       minutosSemana: 3000,
@@ -123,5 +124,60 @@ describe('Tablero', () => {
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('No pudimos actualizar el tablero');
     expect(texto).toContain('Beto Prueba');
+  });
+
+  it('si la carga inicial falla ofrece reintentar', async () => {
+    const { fixture, http } = crear();
+    http
+      .expectOne('/api/v1/tablero')
+      .flush({ codigo: 'ERROR', mensaje: 'x' }, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('No pudimos cargar el tablero.');
+    (fixture.componentInstance as unknown as { actualizar(): void }).actualizar();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/tablero').flush(datos());
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Beto Prueba');
+  });
+
+  it('un área que no existe vuelve a todas las áreas', async () => {
+    const { fixture, http } = crear('a-nada');
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    http
+      .expectOne((r) => r.url === '/api/v1/tablero')
+      .flush(
+        { codigo: 'VALIDACION', mensaje: 'x', detalles: { areaId: 'Área no válida' } },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+    await fixture.whenStable();
+    expect(navegar).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { area: null } }),
+    );
+  });
+
+  it('se actualiza al volver a la pestaña', async () => {
+    const { fixture, http } = crear();
+    http.expectOne('/api/v1/tablero').flush(datos());
+    await fixture.whenStable();
+    document.dispatchEvent(new Event('visibilitychange'));
+    fixture.detectChanges();
+    http.expectOne('/api/v1/tablero').flush(datos());
+  });
+
+  it('?persona= abre el detalle de la persona', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(Tablero);
+    fixture.componentRef.setInput('persona', 'p-2');
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/areas').flush(areas);
+    http.expectOne('/api/v1/tablero').flush(datos());
+    await fixture.whenStable();
+    const drawer = document.body.textContent ?? '';
+    expect(drawer).toContain('Semana en curso');
+    expect(drawer).toContain('Lleva 50 h esta semana');
   });
 });

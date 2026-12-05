@@ -1,4 +1,5 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -20,6 +21,7 @@ import {
   KSelect,
   KSelectOption,
   KStat,
+  ToastService,
 } from '../../../shared/k-components';
 import { ESTADO_JORNADA } from '../../../shared/presentacion/checadas';
 import { TIPO_ALERTA } from '../../../shared/presentacion/tablero';
@@ -52,6 +54,10 @@ export class Tablero {
   private readonly tablero = inject(TableroService);
   private readonly router = inject(Router);
   private readonly documento = inject(DOCUMENT);
+  private readonly location = inject(Location);
+  private readonly toast = inject(ToastService);
+  /** El detalle se abrió desde esta pantalla (no por un enlace directo): cerrarlo regresa en el historial. */
+  private abiertoAqui = false;
 
   /** Query params: `?area=a-scm` filtra; `?persona=p-003` abre su detalle. */
   readonly area = input<string>();
@@ -65,22 +71,30 @@ export class Tablero {
   protected readonly fechaHoraMx = fechaHoraMx;
 
   protected readonly areas = signal<Area[]>([]);
+  protected readonly errorAreas = signal(false);
   protected readonly opcionesArea = computed<KSelectOption<string>[]>(() => [
     { label: 'Todas las áreas', value: TODAS },
-    ...this.areas().map((a) => ({ label: a.nombre, value: a.id })),
+    ...this.areas()
+      .filter((a) => a.activa || a.id === this.areaId())
+      .map((a) => ({ label: a.nombre, value: a.id })),
   ]);
   protected readonly control = new FormControl<string>(TODAS, { nonNullable: true });
   protected readonly areaId = computed(() => this.area() || null);
   private readonly recarga = signal(0);
 
-  private readonly respuesta = signal<DatosTablero | null>(null);
+  /** Respuesta junto con el área que se pidió (no se depende de que el servidor la repita). */
+  private readonly respuesta = signal<{ areaId: string | null; tablero: DatosTablero } | null>(
+    null,
+  );
   /** Solo los datos del área elegida: al cambiar el filtro no se mezclan con los anteriores. */
   protected readonly datos = computed(() => {
     const r = this.respuesta();
-    return r && r.areaId === this.areaId() ? r : null;
+    return r && r.areaId === this.areaId() ? r.tablero : null;
   });
   protected readonly cargando = signal(true);
-  protected readonly error = signal(false);
+  /** Área cuya última consulta falló (`undefined` = sin error). */
+  private readonly errorDe = signal<string | null | undefined>(undefined);
+  protected readonly error = computed(() => this.errorDe() === this.areaId());
 
   protected readonly fecha = computed(() => {
     const d = this.datos();
@@ -108,7 +122,10 @@ export class Tablero {
     inject(AreasService)
       .listar()
       .pipe(takeUntilDestroyed())
-      .subscribe({ next: (areas) => this.areas.set(areas), error: () => this.areas.set([]) });
+      .subscribe({
+        next: (areas) => this.areas.set(areas),
+        error: () => this.errorAreas.set(true),
+      });
 
     // El filtro del select sigue al query param (atrás/adelante del navegador incluido).
     toObservable(this.areaId)
@@ -133,18 +150,29 @@ export class Tablero {
         switchMap(({ areaId }) => {
           this.cargando.set(true);
           return this.tablero.ver(areaId).pipe(
-            map((t): DatosTablero | null => t),
-            catchError(() => of(null)),
+            map((tablero) => ({ areaId, tablero, falla: null as unknown })),
+            catchError((falla: unknown) => of({ areaId, tablero: null, falla })),
           );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((t) => {
+      .subscribe(({ areaId, tablero, falla }) => {
         this.cargando.set(false);
-        if (t) {
-          this.respuesta.set(t);
-          this.error.set(false);
-        } else this.error.set(true);
+        if (tablero) {
+          this.respuesta.set({ areaId, tablero });
+          this.errorDe.set(undefined);
+          return;
+        }
+        // Un área que ya no existe (enlace viejo): se vuelve a "Todas las áreas".
+        if (areaId && falla instanceof HttpErrorResponse && falla.status === 422) {
+          this.toast.info(
+            'El área del enlace no existe; mostramos todas las áreas.',
+            'Área no encontrada',
+          );
+          this.filtrar(TODAS);
+          return;
+        }
+        this.errorDe.set(areaId);
       });
   }
 
@@ -158,15 +186,32 @@ export class Tablero {
   }
 
   protected verPersona(id: string): void {
+    this.abiertoAqui = true;
     void this.router.navigate([], { queryParams: { persona: id }, queryParamsHandling: 'merge' });
+  }
+
+  /** Las alertas son links: también cuentan como apertura desde esta pantalla. */
+  protected alAbrirAlerta(): void {
+    this.abiertoAqui = true;
   }
 
   protected cerrarDetalle(): void {
     if (!this.persona()) return;
-    void this.router.navigate([], {
-      queryParams: { persona: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
+    if (this.abiertoAqui) {
+      this.abiertoAqui = false;
+      this.location.back();
+    } else {
+      void this.router.navigate([], {
+        queryParams: { persona: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+    // Si el elemento que abrió el detalle desapareció con un refresco, el foco vuelve al título.
+    setTimeout(() => {
+      if (this.documento.activeElement === this.documento.body) {
+        this.documento.getElementById('titulo-tablero')?.focus();
+      }
     });
   }
 }

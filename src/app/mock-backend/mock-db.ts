@@ -2,10 +2,13 @@ import {
   Area,
   Bitacora,
   Checada,
+  ConfirmacionSemana,
+  Configuracion,
   CorreoSimulado,
   EntidadBitacora,
   Invitacion,
   Persona,
+  Solicitud,
 } from '../core/models';
 import { generarSemilla } from './semilla';
 
@@ -39,6 +42,9 @@ export interface EstadoDb {
   bitacora: Bitacora[];
   /** Append-only, en orden de inserción (la cadena de hash es por persona). */
   checadas: Checada[];
+  solicitudes: Solicitud[];
+  confirmaciones: ConfirmacionSemana[];
+  configuracion: Configuracion;
 }
 
 /**
@@ -83,6 +89,16 @@ export class MockDb {
   }
   get checadas(): Checada[] {
     return this.estado.checadas;
+  }
+
+  get solicitudes(): Solicitud[] {
+    return this.estado.solicitudes;
+  }
+  get confirmaciones(): ConfirmacionSemana[] {
+    return this.estado.confirmaciones;
+  }
+  get configuracion(): Configuracion {
+    return this.estado.configuracion;
   }
 
   /** Checadas de una persona en orden de inserción (orden de la cadena). */

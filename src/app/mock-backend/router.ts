@@ -3,7 +3,9 @@ import { Handler } from './contexto';
 import { rutasAuth } from './handlers/auth.handler';
 import { rutasChecadas } from './handlers/checadas.handler';
 import { rutasDemo } from './handlers/demo.handler';
+import { rutasRegistro } from './handlers/registro.handler';
 import { rutasSalud } from './handlers/salud.handler';
+import { rutasSolicitudes } from './handlers/solicitudes.handler';
 
 export interface Ruta {
   metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -13,7 +15,14 @@ export interface Ruta {
 }
 
 /** Tabla de rutas del backend simulado (un bloque por handler/recurso). */
-export const RUTAS: Ruta[] = [...rutasSalud, ...rutasAuth, ...rutasChecadas, ...rutasDemo];
+export const RUTAS: Ruta[] = [
+  ...rutasSalud,
+  ...rutasAuth,
+  ...rutasChecadas,
+  ...rutasRegistro,
+  ...rutasSolicitudes,
+  ...rutasDemo,
+];
 
 export interface Coincidencia {
   ruta: Ruta;

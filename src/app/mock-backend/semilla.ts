@@ -1,10 +1,12 @@
 import areasJson from '../../assets/mock/areas.json';
+import configuracionJson from '../../assets/mock/configuracion.json';
 import personasJson from '../../assets/mock/personas.json';
-import { Area, CorreoSimulado, Invitacion, Rol } from '../core/models';
+import { Area, Configuracion, CorreoSimulado, Invitacion, Rol } from '../core/models';
 import type { EstadoDb, PersonaDb, TokenDb } from './mock-db';
 import { correoInvitacion } from './correos';
 import { crearPrng, tokenSemilla } from './prng';
 import { generarChecadas } from './semilla-checadas';
+import { generarSolicitudesYConfirmaciones } from './semilla-solicitudes';
 
 /** Semilla fija del PRNG: todos los que abren el demo ven los mismos datos. */
 export const SEMILLA = 2027;
@@ -98,6 +100,9 @@ export async function generarSemilla(ahora: Date): Promise<EstadoDb> {
     );
   });
 
+  const configuracion: Configuracion = { ...(configuracionJson as Configuracion) };
+  const checadas = await generarChecadas(personas, ahora, crearPrng(SEMILLA + 1));
+  const { solicitudes, confirmaciones } = generarSolicitudesYConfirmaciones(checadas, ahora);
   return {
     areas,
     personas,
@@ -105,6 +110,9 @@ export async function generarSemilla(ahora: Date): Promise<EstadoDb> {
     tokens,
     correos,
     bitacora: [],
-    checadas: await generarChecadas(personas, ahora, crearPrng(SEMILLA + 1)),
+    checadas,
+    solicitudes,
+    confirmaciones,
+    configuracion,
   };
 }

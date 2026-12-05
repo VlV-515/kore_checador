@@ -6,6 +6,7 @@ import { encadenar } from '../checadas';
 import { ContextoPeticion, creado, ok } from '../contexto';
 import { db } from '../mock-db';
 import { ipDe } from '../red';
+import { vigentes } from '../registro';
 import type { Ruta } from '../router';
 import { requiereSesion } from '../sesion';
 
@@ -18,9 +19,9 @@ const NOMBRE: Record<TipoChecada, string> = {
   SALIDA: 'SALIDA',
 };
 
-/** Última checada de la persona por hora (las correcciones pueden insertarse con hora pasada). */
+/** Checadas vigentes de la persona por hora (las correcciones pueden insertarse con hora pasada). */
 function ordenadas(personaId: string) {
-  return [...db.checadasDe(personaId)].sort((a, b) => a.ts.localeCompare(b.ts));
+  return vigentes(db.checadasDe(personaId));
 }
 
 /** El user-agent lo toma el servidor del request (en el mock, del navegador que hace la petición). */

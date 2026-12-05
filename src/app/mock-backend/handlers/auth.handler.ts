@@ -37,9 +37,22 @@ function validarContrasena(contrasena: string): void {
 /** Token vigente y sin usar del tipo pedido; si no, el error correspondiente. */
 function tokenVigente(valor: string, tipo: TokenDb['tipo']): TokenDb {
   const registro = db.tokens.find((t) => t.token === valor && t.tipo === tipo);
-  const nombre = tipo === 'invitacion' ? 'invitación' : 'enlace de recuperación';
-  if (!registro) throw new ApiFalla(404, 'TOKEN_INVALIDO', `El ${nombre} no es válido.`);
-  if (registro.usadoEn) throw new ApiFalla(409, 'TOKEN_USADO', `Este ${nombre} ya se usó.`);
+  const textos =
+    tipo === 'invitacion'
+      ? {
+          el: 'La invitación',
+          este: 'Esta invitación',
+          valido: 'válida',
+          vencido: 'venció. Pide una nueva.',
+        }
+      : {
+          el: 'El enlace de recuperación',
+          este: 'Este enlace de recuperación',
+          valido: 'válido',
+          vencido: 'venció. Pide uno nuevo.',
+        };
+  if (!registro) throw new ApiFalla(404, 'TOKEN_INVALIDO', `${textos.el} no es ${textos.valido}.`);
+  if (registro.usadoEn) throw new ApiFalla(409, 'TOKEN_USADO', `${textos.este} ya se usó.`);
   if (tipo === 'invitacion') {
     const invitacion = db.invitaciones.find((i) => i.id === registro.invitacionId);
     if (invitacion?.estado === 'cancelada') {
@@ -47,7 +60,7 @@ function tokenVigente(valor: string, tipo: TokenDb['tipo']): TokenDb {
     }
   }
   if (new Date(registro.expiraEn).getTime() < Date.now()) {
-    throw new ApiFalla(409, 'TOKEN_VENCIDO', `El ${nombre} venció. Pide uno nuevo.`);
+    throw new ApiFalla(409, 'TOKEN_VENCIDO', `${textos.el} ${textos.vencido}`);
   }
   return registro;
 }

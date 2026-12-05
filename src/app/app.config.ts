@@ -6,6 +6,9 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
+import { AuthService, HttpAuthService } from './core/auth/auth.service';
+import { tokenInterceptor } from './core/auth/token.interceptor';
+import { errorInterceptor } from './core/http/error.interceptor';
 // Única importación permitida de mock-backend fuera de su carpeta: se borra en la Fase 2.
 import { mockBackendInterceptor } from './mock-backend/mock-backend.interceptor';
 
@@ -21,8 +24,13 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(
       withFetch(),
-      withInterceptors([...(environment.useMock ? [mockBackendInterceptor] : [])]),
+      withInterceptors([
+        tokenInterceptor,
+        errorInterceptor,
+        ...(environment.useMock ? [mockBackendInterceptor] : []),
+      ]),
     ),
     { provide: LOCALE_ID, useValue: 'es-MX' },
+    { provide: AuthService, useClass: HttpAuthService },
   ],
 };

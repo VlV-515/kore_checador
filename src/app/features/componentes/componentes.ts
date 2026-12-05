@@ -3,11 +3,16 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { SaludService } from '../../core/services/salud.service';
 import { Salud } from '../../core/models';
 import {
+  KAvatar,
   KButton,
   KButtonColor,
   KCard,
+  KCheckbox,
+  KDrawer,
   KInput,
   KLogo,
+  KMenu,
+  KMenuItem,
   KModal,
   KSelect,
   KSelectOption,
@@ -23,7 +28,19 @@ interface Token {
 /** Galería del design system: todos los k-components con variantes y estados, en ambos temas. */
 @Component({
   selector: 'app-componentes',
-  imports: [ReactiveFormsModule, KButton, KCard, KInput, KLogo, KModal, KSelect],
+  imports: [
+    ReactiveFormsModule,
+    KAvatar,
+    KButton,
+    KCard,
+    KCheckbox,
+    KDrawer,
+    KInput,
+    KLogo,
+    KMenu,
+    KModal,
+    KSelect,
+  ],
   templateUrl: './componentes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,7 +92,15 @@ export class Componentes {
     motivo: ['', [Validators.required, Validators.minLength(10)]],
   });
 
+  protected readonly acepta = this.fb.control(false);
+  protected readonly accionesMenu: KMenuItem[] = [
+    { valor: 'ver', label: 'Ver detalle', icon: 'eye' },
+    { valor: 'editar', label: 'Editar', icon: 'edit' },
+    { valor: 'baja', label: 'Dar de baja', icon: 'trash', peligro: true },
+  ];
+
   protected readonly modalAbierto = signal(false);
+  protected readonly drawerAbierto = signal(false);
   protected readonly cargandoDemo = signal(false);
   protected readonly salud = signal<Salud | null>(null);
   protected readonly saludError = signal(false);
@@ -108,6 +133,11 @@ export class Componentes {
       error: 'No se puede registrar la salida sin una entrada.',
     } as const;
     this.toast.mostrar({ tipo, mensaje: mensajes[tipo] });
+  }
+
+  protected alSeleccionar(valor: string): void {
+    const item = this.accionesMenu.find((i) => i.valor === valor);
+    this.toast.info(`Elegiste "${item?.label ?? valor}".`);
   }
 
   protected consultarSalud(): void {

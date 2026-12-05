@@ -212,6 +212,47 @@
     </k-card>
   </div>
 
+  <div class="grid gap-8 lg:grid-cols-2">
+    <!-- Checkbox y avatar -->
+    <k-card
+      titulo="k-checkbox y k-avatar"
+      descripcion="Casilla con CVA; iniciales con color de tema"
+      icon="check-circle"
+    >
+      <div class="flex flex-col gap-3">
+        <k-checkbox [formControl]="acepta">Acepto el acuerdo de registro de jornada</k-checkbox>
+        <k-checkbox [disabled]="true">Casilla deshabilitada</k-checkbox>
+        <div class="flex items-center gap-3">
+          <k-avatar nombre="Mariana Robles Ibarra" size="sm" />
+          <k-avatar nombre="Ana Lucía Torres" />
+          <k-avatar nombre="Martín Solís" size="lg" [etiquetado]="true" />
+        </div>
+      </div>
+    </k-card>
+
+    <!-- Drawer y menú -->
+    <k-card
+      titulo="k-drawer y k-menu"
+      descripcion="Panel lateral con FocusTrap; menú con Angular Aria"
+      icon="menu"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <k-button
+          label="Abrir drawer"
+          color="secondary"
+          icon="menu"
+          (onClick)="drawerAbierto.set(true)"
+        />
+        <k-menu
+          label="Acciones"
+          [items]="accionesMenu"
+          alinear="inicio"
+          (seleccion)="alSeleccionar($event)"
+        />
+      </div>
+    </k-card>
+  </div>
+
   <!-- API -->
   <k-card
     titulo="Backend simulado"
@@ -270,3 +311,12 @@
     (onClick)="modalAbierto.set(false)"
   />
 </k-modal>
+
+<k-drawer
+  [(abierto)]="drawerAbierto"
+  titulo="Detalle de la checada"
+  descripcion="Ejemplo de panel lateral"
+>
+  <p class="text-sm text-muted">Esc o el botón de cerrar regresan el foco al disparador.</p>
+  <k-button kDrawerAcciones label="Cerrar" color="secondary" (onClick)="drawerAbierto.set(false)" />
+</k-drawer>

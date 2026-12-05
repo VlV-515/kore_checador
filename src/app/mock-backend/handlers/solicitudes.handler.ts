@@ -138,7 +138,8 @@ function aprobar(ctx: ContextoPeticion) {
     });
   }
   return enCola(solicitud.personaId, async () => {
-    // Se revalida dentro de la cola: otra aprobación pudo resolverla o corregir la misma checada.
+    // Se revalida dentro de la cola (aprobar y rechazar comparten la cola de la persona): otra resolución pudo
+    // llegar antes o corregir la misma checada.
     if (solicitud.estado !== 'pendiente') {
       throw new ApiFalla(409, 'SOLICITUD_RESUELTA', `Esta solicitud ya fue ${solicitud.estado}.`);
     }
@@ -198,19 +199,25 @@ function rechazar(ctx: ContextoPeticion) {
       comentario: `Explica el motivo del rechazo (${MIN_COMENTARIO_RECHAZO} a ${MAX_COMENTARIO} caracteres)`,
     });
   }
-  solicitud.estado = 'rechazada';
-  solicitud.resueltaEn = new Date().toISOString();
-  solicitud.resueltaPor = actor.id;
-  solicitud.comentario = comentario;
-  db.registrar(
-    actor.id,
-    'solicitud.rechazada',
-    'solicitud',
-    solicitud.id,
-    { estado: 'pendiente' },
-    { estado: 'rechazada', comentario },
-  );
-  return ok(solicitud);
+  // En la misma cola que aprobar: una aprobación en curso termina antes y aquí se ve resuelta.
+  return enCola(solicitud.personaId, async () => {
+    if (solicitud.estado !== 'pendiente') {
+      throw new ApiFalla(409, 'SOLICITUD_RESUELTA', `Esta solicitud ya fue ${solicitud.estado}.`);
+    }
+    solicitud.estado = 'rechazada';
+    solicitud.resueltaEn = new Date().toISOString();
+    solicitud.resueltaPor = actor.id;
+    solicitud.comentario = comentario;
+    db.registrar(
+      actor.id,
+      'solicitud.rechazada',
+      'solicitud',
+      solicitud.id,
+      { estado: 'pendiente' },
+      { estado: 'rechazada', comentario },
+    );
+    return ok(solicitud);
+  });
 }
 
 export const rutasSolicitudes: Ruta[] = [

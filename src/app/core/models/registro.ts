@@ -61,6 +61,8 @@ export interface SemanaPeriodo {
   confirmadaEn?: string;
   /** Horas que la persona confirmó (foto al confirmar; una corrección posterior no la cambia). */
   minutosConfirmados?: number;
+  /** Horas de la semana hoy (solo si está confirmada): si difieren de `minutosConfirmados`, hubo una corrección después. */
+  minutosActuales?: number;
 }
 
 export interface RegistroPersona {

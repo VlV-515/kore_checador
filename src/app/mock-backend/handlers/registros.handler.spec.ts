@@ -121,4 +121,113 @@ describe('solicitudes (admin) y registros', () => {
       status: 422,
     });
   });
+
+  /** Solicitud de corrección pendiente sobre una checada vigente de `personaId`. */
+  function sembrar(id: string, personaId: string, minutos = 30): Solicitud {
+    const original = vigentes(db.checadasDe(personaId)).find((c) => c.tipo === 'SALIDA')!;
+    const solicitud: Solicitud = {
+      id,
+      personaId,
+      tipo: 'SALIDA',
+      ts: new Date(Date.parse(original.ts) + minutos * 60_000).toISOString(),
+      motivo: 'Salí más tarde de lo registrado.',
+      estado: 'pendiente',
+      creadaEn: new Date().toISOString(),
+      checadaId: original.id,
+    };
+    db.solicitudes.push(solicitud);
+    return solicitud;
+  }
+
+  it('no corrige dos veces la misma checada (409 CHECADA_YA_CORREGIDA)', async () => {
+    const a = sembrar('sol-a', 'p-004');
+    sembrar('sol-b', 'p-004', 45);
+    await aprobar(a.id);
+    await expect(aprobar('sol-b')).rejects.toMatchObject({
+      status: 409,
+      error: { codigo: 'CHECADA_YA_CORREGIDA' },
+    });
+  });
+
+  it('aprobar y rechazar a la vez: solo gana una resolución', async () => {
+    const s = sembrar('sol-c', 'p-004');
+    const total = db.checadas.length;
+    const resultados = await Promise.allSettled([
+      aprobar(s.id),
+      rechazar(s.id, 'No corresponde con el proyecto.'),
+    ]);
+    // La latencia simulada es aleatoria: gana cualquiera, pero solo una y con estado coherente.
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const perdedora = resultados.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(perdedora.reason).toMatchObject({
+      status: 409,
+      error: { codigo: 'SOLICITUD_RESUELTA' },
+    });
+    expect(db.checadas.length).toBe(total + (s.estado === 'aprobada' ? 1 : 0));
+    const resoluciones = db.bitacora.filter(
+      (b) => b.entidadId === s.id && b.accion !== 'solicitud.creada',
+    );
+    expect(resoluciones.map((b) => b.accion)).toEqual([`solicitud.${s.estado}`]);
+  });
+
+  it('rechazar es solo para el admin', async () => {
+    const empleado = conToken((await login('empleado@demo.kore.test', 'KoreDemo2027')).token);
+    const pendiente = db.solicitudes.find((x) => x.estado === 'pendiente')!;
+    await expect(
+      firstValueFrom(
+        http.post(
+          `/api/v1/solicitudes/${pendiente.id}/rechazar`,
+          { comentario: 'No procede la corrección.' },
+          { headers: empleado },
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('filtra por área, valida ids y nunca incluye personas invitadas', async () => {
+    const hoy = diaClaveMx(new Date());
+    const desde = sumarDias(hoy, -6);
+    const area = db.personas.find((p) => p.id === 'p-003')!.areaId;
+    const r = await registros({ desde, hasta: hoy, areaId: area });
+    expect(r.personas.length).toBeGreaterThan(0);
+    expect(r.personas.every((p) => p.areaId === area)).toBe(true);
+    const invitada = db.personas.find((p) => p.estado === 'invitado')!;
+    expect((await registros({ desde, hasta: hoy, personaId: invitada.id })).personas).toEqual([]);
+    await expect(registros({ desde, hasta: hoy, personaId: 'p-999' })).rejects.toMatchObject({
+      status: 422,
+      error: { detalles: { personaId: expect.any(String) } },
+    });
+    await expect(registros({ desde, hasta: hoy, areaId: 'a-999' })).rejects.toMatchObject({
+      status: 422,
+      error: { detalles: { areaId: expect.any(String) } },
+    });
+  });
+
+  it('una persona de baja sin checadas solo sale si se pide por su id', async () => {
+    const baja = db.personas.find((p) => p.estado === 'baja')!;
+    const lejos = '2020-01-01';
+    expect(
+      (await registros({ desde: lejos, hasta: '2020-01-07' })).personas.some(
+        (p) => p.personaId === baja.id,
+      ),
+    ).toBe(false);
+    const sola = await registros({ desde: lejos, hasta: '2020-01-07', personaId: baja.id });
+    expect(sola.personas.map((p) => p.personaId)).toEqual([baja.id]);
+  });
+
+  it('marca las horas actuales de una semana confirmada que cambió después', async () => {
+    const confirmacion = db.confirmaciones.find((c) => c.personaId === 'p-004')!;
+    const hasta = sumarDias(confirmacion.semana, 6);
+    const antes = await registros({
+      desde: confirmacion.semana,
+      hasta,
+      personaId: 'p-004',
+    });
+    const semana = antes.personas[0].semanas.find((x) => x.semana === confirmacion.semana)!;
+    expect(semana.minutosActuales).toBeDefined();
+    confirmacion.minutosTotales = (semana.minutosActuales ?? 0) + 30;
+    const despues = await registros({ desde: confirmacion.semana, hasta, personaId: 'p-004' });
+    const s2 = despues.personas[0].semanas.find((x) => x.semana === confirmacion.semana)!;
+    expect(s2.minutosConfirmados).not.toBe(s2.minutosActuales);
+  });
 });

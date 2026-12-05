@@ -3,7 +3,7 @@ import { inicioDiaMx, lunesDe, sumarDias } from '../../core/utils/fechas-mx';
 import { ApiFalla } from '../api-falla';
 import { ContextoPeticion, ok } from '../contexto';
 import { db } from '../mock-db';
-import { calcularDias, vigentes } from '../registro';
+import { calcularDias, calcularSemana, vigentes } from '../registro';
 import type { Ruta } from '../router';
 import { requiereRol } from '../sesion';
 
@@ -12,7 +12,7 @@ export const MAX_DIAS_PERIODO = 93;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const DIA_MS = 86_400_000;
 
-function fechaValida(valor: string | null): valor is string {
+export function fechaValida(valor: string | null): valor is string {
   if (!valor || !FECHA.test(valor)) return false;
   const d = new Date(`${valor}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === valor;
@@ -60,7 +60,7 @@ function consultar(ctx: ContextoPeticion) {
   for (let l = lunesDe(inicioDiaMx(d)); l <= h; l = sumarDias(l, 7)) semanas.push(l);
 
   const personas: RegistroPersona[] = db.personas
-    .filter((p) => (personaId ? p.id === personaId : p.estado !== 'invitado'))
+    .filter((p) => p.estado !== 'invitado' && (!personaId || p.id === personaId))
     .filter((p) => !areaId || p.areaId === areaId)
     .map((p): RegistroPersona => {
       const todas = db.checadasDe(p.id);
@@ -95,9 +95,14 @@ function consultar(ctx: ContextoPeticion) {
         checadas,
         semanas: semanas.map((semana) => {
           const c = db.confirmaciones.find((x) => x.personaId === p.id && x.semana === semana);
-          return c
-            ? { semana, confirmadaEn: c.confirmadaEn, minutosConfirmados: c.minutosTotales }
-            : { semana };
+          if (!c) return { semana };
+          const actual = calcularSemana(vigentes(todas), semana, ahora, alertaJornadaHoras);
+          return {
+            semana,
+            confirmadaEn: c.confirmadaEn,
+            minutosConfirmados: c.minutosTotales,
+            minutosActuales: actual.minutosTotales,
+          };
         }),
         solicitudes: db.solicitudes
           .filter((s) => s.personaId === p.id && enPeriodo(s.ts))

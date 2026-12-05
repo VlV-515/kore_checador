@@ -24,12 +24,13 @@ responde la API con las mismas reglas que tendrá el servidor real.
 
 En construcción por entregas (ver [ROADMAP.md](ROADMAP.md)).
 
-| Entrega                       | Qué agrega                                                                                                                                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 · Base                      | Design system `k-*` con tema Ayu día/noche, galería [`/componentes`](https://vlv-515.github.io/kore_checador/componentes), backend simulado con `GET /api/v1/salud`, deploy a Pages                           |
-| 1 · Autenticación y shell     | Login con usuarios demo, activación por invitación (aviso de privacidad + acuerdo de registro de jornada), recuperación de contraseña, bandeja de correo simulada, layout por rol (empleado / administración) |
-| 2 · Checar                    | Home del empleado mobile-first: reloj con la hora del servidor, botón con la acción válida, horas del día sin la comida, timeline y detalle de cada checada con su hash encadenado (SHA-256)                  |
-| 3 · Mi registro y solicitudes | Semana de lunes a domingo con horas por día, total contra el límite de 46 h y confirmación semanal; solicitudes de corrección con motivo que nunca modifican la checada original                              |
+| Entrega                       | Qué agrega                                                                                                                                                                                                           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 · Base                      | Design system `k-*` con tema Ayu día/noche, galería [`/componentes`](https://vlv-515.github.io/kore_checador/componentes), backend simulado con `GET /api/v1/salud`, deploy a Pages                                  |
+| 1 · Autenticación y shell     | Login con usuarios demo, activación por invitación (aviso de privacidad + acuerdo de registro de jornada), recuperación de contraseña, bandeja de correo simulada, layout por rol (empleado / administración)        |
+| 2 · Checar                    | Home del empleado mobile-first: reloj con la hora del servidor, botón con la acción válida, horas del día sin la comida, timeline y detalle de cada checada con su hash encadenado (SHA-256)                         |
+| 3 · Mi registro y solicitudes | Semana de lunes a domingo con horas por día, total contra el límite de 46 h y confirmación semanal; solicitudes de corrección con motivo que nunca modifican la checada original                                     |
+| 4 · Tablero admin             | Quién está en jornada, en comida o fuera ahora; KPIs del día y de la semana; alertas (jornada sin salida, límite semanal, solicitudes, semana sin confirmar) con link al detalle; filtro por área; se actualiza solo |
 
 ## Stack
 

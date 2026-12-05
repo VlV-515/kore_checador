@@ -243,6 +243,50 @@ resueltaEn?, resueltaPor?, comentario?, checadaCreadaId? }`.
 - **Reglas:** nunca modifica checadas; si se aprueba (Entrega 6) se crea una checada nueva con `corrigeA` =
   `checadaId`. Bitácora: `solicitud.creada`.
 
+## Áreas y tablero (Entrega 4)
+
+### `GET /api/v1/areas`
+
+- **Rol:** cualquier sesión.
+- **Response 200:** `Lista<Area>` (`{ id, clave, nombre, activa }`) ordenada por nombre, en una sola página (catálogo
+  corto).
+
+### `GET /api/v1/tablero`
+
+- **Rol:** `admin` (403 `SIN_PERMISO` para empleados).
+- **Query:** `areaId` (opcional; un área que no existe da 422 `VALIDACION` con `detalles.areaId`).
+- **Response 200:** `Tablero`
+  ```json
+  {
+    "ahora": "2026-12-05T05:20:00.000Z",
+    "semana": "2026-11-30",
+    "areaId": null,
+    "limiteMinutos": 2760,
+    "alertaJornadaHoras": 12,
+    "kpis": {
+      "personas": 22, "enJornada": 3, "enComida": 0, "fuera": 19, "asistieronHoy": 20,
+      "minutosHoy": 8936, "minutosSemana": 48683, "sobreLimite": 1,
+      "solicitudesPendientes": 4, "semanaAnteriorSinConfirmar": 14
+    },
+    "personas": [PersonaTablero],
+    "alertas": [AlertaTablero]
+  }
+  ```
+  `PersonaTablero`: `{ id, nombre, areaId, estado, desde?, minutosHoy, minutosSemana, jornadaVencida }`.
+  `AlertaTablero`: `{ id, tipo, personaId, nombre, mensaje, desde? }` con `tipo` = `JORNADA_LARGA` | `SOBRE_LIMITE` |
+  `SOLICITUD_PENDIENTE` | `SEMANA_SIN_CONFIRMAR`.
+- **Reglas:**
+  - Solo personas `activo` (del área si hay filtro); el filtro afecta personas, KPIs y alertas.
+  - `estado` sale de la última checada **vigente** (mismas reglas que `GET /checadas/hoy`); `desde` es su hora.
+  - `minutosHoy` = horas del día de hoy y `minutosSemana` = `minutosTotales` de la semana en curso, ambos calculados
+    igual que `GET /registro/semanas/:lunes` (los conteos cuadran con Mi registro).
+  - `asistieronHoy` = personas con una `ENTRADA` vigente hoy (hora de México).
+  - Alertas, con los umbrales de `Configuracion`: `JORNADA_LARGA` si la jornada abierta lleva más de
+    `alertaJornadaHoras` (aunque haya empezado la semana anterior); `SOBRE_LIMITE` si la semana pasa de
+    `limiteSemanalHoras`; `SOLICITUD_PENDIENTE` (una por persona, con el conteo); `SEMANA_SIN_CONFIRMAR` si
+    `alertaSemanaSinConfirmar` está activa y la persona, activa desde antes, no confirmó la semana anterior. Orden:
+    jornada larga, límite, solicitudes, confirmaciones; luego por nombre.
+
 ## Solo demo (no implementar en la Fase 2)
 
 ### `GET /api/v1/demo/correos`

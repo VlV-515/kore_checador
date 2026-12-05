@@ -169,3 +169,16 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Decisión:** el detalle de la checada (drawer de Checar) ofrece "Solicitar corrección", que abre el mismo modal con
   el tipo fijo y envía `checadaId`. Desde Mi registro la solicitud es por día (sin `checadaId`), para checadas
   faltantes.
+
+## ADR-026 · Tablero calculado en el servidor y refresco por sondeo (Entrega 4)
+
+- **Decisión:** `GET /tablero` devuelve estado, KPIs y alertas ya calculados con las mismas funciones que Checar y Mi
+  registro, así el back Go tiene una sola regla y los conteos cuadran. El tablero se actualiza solo cada 30 s con la
+  pestaña visible, al volver a ella y al entrar a la pantalla (sin recargar la página); no hay WebSockets en la Fase 1.
+- **Consecuencia:** en la Fase 2 el sondeo puede cambiarse por SSE sin tocar el contrato del recurso.
+
+## ADR-027 · Detalle de persona por query param (Entrega 4)
+
+- **Decisión:** las alertas son links a `/admin?persona=<id>` (conservando `?area=`), que abren un drawer con el estado,
+  las horas y las alertas de la persona. Se puede compartir el enlace y el botón "atrás" lo cierra. Cuando existan
+  Registros (Entrega 6) el drawer enlazará a ellos.

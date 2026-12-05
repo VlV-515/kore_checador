@@ -10,3 +10,4 @@ export * from './configuracion';
 export * from './registro';
 export * from './solicitud';
 export * from './tablero';
+export * from './slack';

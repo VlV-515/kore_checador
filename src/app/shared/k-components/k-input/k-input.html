@@ -45,6 +45,8 @@
         [readOnly]="isReadonly()"
         [value]="valor()"
         [attr.autocomplete]="autocomplete()"
+        [attr.min]="min() || null"
+        [attr.max]="max() || null"
         [attr.aria-invalid]="mensajeError() ? 'true' : null"
         [attr.aria-describedby]="describedBy()"
         [attr.aria-required]="requerido() || null"

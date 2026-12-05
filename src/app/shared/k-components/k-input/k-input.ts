@@ -45,6 +45,9 @@ export class KInput implements ControlValueAccessor, OnInit {
   readonly hideError = input<boolean>(false);
   readonly hint = input<string>('');
   readonly autocomplete = input<string>('off');
+  /** Mínimo/máximo nativo para `date`, `time` y `number` (la validación real va en el formulario). */
+  readonly min = input<string>('');
+  readonly max = input<string>('');
   readonly icon = input<KIconName | undefined>(undefined);
 
   readonly valueChange = output<string | number>();

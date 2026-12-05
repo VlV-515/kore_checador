@@ -20,6 +20,7 @@ export const K_ERRORES: Record<string, Mensaje> = {
   pattern: () => 'Formato inválido',
   noCoinciden: () => 'Las contraseñas no coinciden',
   /** Error devuelto por la API para el campo (`detalles` de ApiError). */
+  futura: () => 'No puede ser una fecha u hora futura',
   servidor: (e) => (typeof e === 'string' ? e : 'Valor inválido'),
 };
 

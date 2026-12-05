@@ -77,14 +77,15 @@ export const routes: Routes = [
       {
         path: 'mi-registro',
         title: 'Mi registro · Kore Checador',
-        loadComponent: enConstruccion,
-        data: { titulo: 'Mi registro', entrega: 3 },
+        loadComponent: () => import('./features/mi-registro/mi-registro').then((m) => m.MiRegistro),
       },
       {
         path: 'mis-solicitudes',
         title: 'Mis solicitudes · Kore Checador',
-        loadComponent: enConstruccion,
-        data: { titulo: 'Mis solicitudes', entrega: 3 },
+        loadComponent: () =>
+          import('./features/solicitudes/mis-solicitudes/mis-solicitudes').then(
+            (m) => m.MisSolicitudes,
+          ),
       },
       {
         path: 'admin',

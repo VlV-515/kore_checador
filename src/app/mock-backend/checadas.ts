@@ -60,3 +60,19 @@ export async function verificarCadena(checadas: readonly Checada[]): Promise<boo
   }
   return true;
 }
+
+/**
+ * Una escritura a la vez por persona: validar + encadenar + guardar es atómico (lo usan checar y aprobar
+ * correcciones). En Go: transacción con bloqueo de la fila de la persona.
+ */
+const colas = new Map<string, Promise<unknown>>();
+
+export function enCola<T>(personaId: string, tarea: () => Promise<T>): Promise<T> {
+  const previa = colas.get(personaId) ?? Promise.resolve();
+  const actual = previa.then(tarea, tarea);
+  colas.set(
+    personaId,
+    actual.catch(() => undefined),
+  );
+  return actual;
+}

@@ -6,6 +6,7 @@ import { rutasChecadas } from './handlers/checadas.handler';
 import { rutasDemo } from './handlers/demo.handler';
 import { rutasPersonas } from './handlers/personas.handler';
 import { rutasRegistro } from './handlers/registro.handler';
+import { rutasRegistros } from './handlers/registros.handler';
 import { rutasSalud } from './handlers/salud.handler';
 import { rutasSolicitudes } from './handlers/solicitudes.handler';
 import { rutasTablero } from './handlers/tablero.handler';
@@ -27,6 +28,7 @@ export const RUTAS: Ruta[] = [
   ...rutasAreas,
   ...rutasPersonas,
   ...rutasTablero,
+  ...rutasRegistros,
   ...rutasDemo,
 ];
 

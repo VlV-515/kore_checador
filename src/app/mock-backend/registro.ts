@@ -28,13 +28,32 @@ export function calcularSemana(
   ahora: Date,
   alertaJornadaHoras: number,
 ): CalculoSemana {
+  const dias = calcularDias(checadasVigentes, lunes, 7, ahora, alertaJornadaHoras);
+  return {
+    dias,
+    minutosTotales: dias.reduce((s, d) => s + d.minutosTrabajados, 0),
+    cerrada: inicioDiaMx(sumarDias(lunes, 7)).getTime() <= ahora.getTime(),
+  };
+}
+
+/**
+ * Horas de `numeroDias` días desde `desde` (México), con las reglas de la semana: cada jornada cuenta para el día de
+ * su ENTRADA y una abierta por más de `alertaJornadaHoras` no suma.
+ */
+export function calcularDias(
+  checadasVigentes: readonly Checada[],
+  desde: string,
+  numeroDias: number,
+  ahora: Date,
+  alertaJornadaHoras: number,
+): DiaRegistro[] {
   const limite = alertaJornadaHoras * 3_600_000;
   const jornadas = agruparJornadas(checadasVigentes, ahora).map((j) => {
     const vencida = j.abierta && ahora.getTime() - new Date(j.checadas[0].ts).getTime() > limite;
     return vencida ? { ...j, minutosTrabajados: 0, vencida } : { ...j, vencida: false };
   });
-  const dias: DiaRegistro[] = Array.from({ length: 7 }, (_, i) => {
-    const fecha = sumarDias(lunes, i);
+  return Array.from({ length: numeroDias }, (_, i) => {
+    const fecha = sumarDias(desde, i);
     const delDia = jornadas.filter((j) => j.dia === fecha);
     return {
       fecha,
@@ -46,11 +65,6 @@ export function calcularSemana(
       abiertaVencida: delDia.some((j) => j.vencida),
     };
   });
-  return {
-    dias,
-    minutosTotales: dias.reduce((s, d) => s + d.minutosTrabajados, 0),
-    cerrada: inicioDiaMx(sumarDias(lunes, 7)).getTime() <= ahora.getTime(),
-  };
 }
 
 const VENTANA_JORNADA_MS = 24 * 3_600_000;

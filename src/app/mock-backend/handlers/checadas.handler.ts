@@ -2,7 +2,7 @@ import { CrearChecadaRequest, JornadaHoy, TipoChecada } from '../../core/models'
 import { diaClaveMx } from '../../core/utils/fechas-mx';
 import { PERMITIDAS, agruparJornadas, estadoTras } from '../../core/utils/horas';
 import { ApiFalla } from '../api-falla';
-import { encadenar } from '../checadas';
+import { enCola, encadenar } from '../checadas';
 import { ContextoPeticion, creado, ok } from '../contexto';
 import { db } from '../mock-db';
 import { ipDe } from '../red';
@@ -25,7 +25,7 @@ function ordenadas(personaId: string) {
 }
 
 /** El user-agent lo toma el servidor del request (en el mock, del navegador que hace la petición). */
-function agenteDe(ctx: ContextoPeticion): string {
+export function agenteDe(ctx: ContextoPeticion): string {
   return (
     ctx.headers.get('User-Agent') ??
     (typeof navigator === 'undefined' ? 'desconocido' : navigator.userAgent)
@@ -53,19 +53,6 @@ function jornadaHoy(personaId: string, ahora = new Date()): JornadaHoy {
 
 function hoy(ctx: ContextoPeticion) {
   return ok(jornadaHoy(requiereSesion(ctx).id));
-}
-
-/** Una escritura a la vez por persona: validar estado + encadenar + guardar es atómico. */
-const colas = new Map<string, Promise<unknown>>();
-
-function enCola<T>(personaId: string, tarea: () => Promise<T>): Promise<T> {
-  const previa = colas.get(personaId) ?? Promise.resolve();
-  const actual = previa.then(tarea, tarea);
-  colas.set(
-    personaId,
-    actual.catch(() => undefined),
-  );
-  return actual;
 }
 
 function registrar(ctx: ContextoPeticion) {

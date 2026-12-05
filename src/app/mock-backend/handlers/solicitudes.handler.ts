@@ -2,15 +2,19 @@ import {
   CrearSolicitudRequest,
   EstadoSolicitud,
   Lista,
+  ResolverSolicitudRequest,
   Solicitud,
   TipoChecada,
 } from '../../core/models';
+import { enCola, encadenar } from '../checadas';
 import { ApiFalla } from '../api-falla';
 import { ContextoPeticion, creado, ok } from '../contexto';
 import { db } from '../mock-db';
 import { vigentes } from '../registro';
 import type { Ruta } from '../router';
-import { requiereSesion } from '../sesion';
+import { ipDe } from '../red';
+import { requiereRol, requiereSesion } from '../sesion';
+import { agenteDe } from './checadas.handler';
 
 const TIPOS: TipoChecada[] = ['ENTRADA', 'INICIO_COMIDA', 'FIN_COMIDA', 'SALIDA'];
 const ESTADOS: EstadoSolicitud[] = ['pendiente', 'aprobada', 'rechazada'];
@@ -103,7 +107,115 @@ function crear(ctx: ContextoPeticion) {
   return creado(solicitud);
 }
 
+export const MIN_COMENTARIO_RECHAZO = 5;
+const MAX_COMENTARIO = 500;
+
+function comentarioDe(ctx: ContextoPeticion): string {
+  const valor = ((ctx.cuerpo ?? {}) as ResolverSolicitudRequest).comentario;
+  return typeof valor === 'string' ? valor.trim() : '';
+}
+
+function pendienteDe(ctx: ContextoPeticion): Solicitud {
+  const solicitud = db.solicitudes.find((s) => s.id === ctx.params['id']);
+  if (!solicitud) throw new ApiFalla(404, 'NO_ENCONTRADO', 'La solicitud no existe.');
+  if (solicitud.estado !== 'pendiente') {
+    throw new ApiFalla(409, 'SOLICITUD_RESUELTA', `Esta solicitud ya fue ${solicitud.estado}.`);
+  }
+  return solicitud;
+}
+
+/**
+ * Aprueba: crea una checada nueva con la hora propuesta (y `corrigeA` si corrige una existente), encadenada al final
+ * de la cadena de la persona. La original no se toca; deja de contar porque la corrección la reemplaza.
+ */
+function aprobar(ctx: ContextoPeticion) {
+  const actor = requiereRol(ctx, 'admin');
+  const solicitud = pendienteDe(ctx);
+  const comentario = comentarioDe(ctx);
+  if (comentario.length > MAX_COMENTARIO) {
+    throw new ApiFalla(422, 'VALIDACION', 'Revisa los campos marcados.', {
+      comentario: `Máximo ${MAX_COMENTARIO} caracteres`,
+    });
+  }
+  return enCola(solicitud.personaId, async () => {
+    // Se revalida dentro de la cola: otra aprobación pudo resolverla o corregir la misma checada.
+    if (solicitud.estado !== 'pendiente') {
+      throw new ApiFalla(409, 'SOLICITUD_RESUELTA', `Esta solicitud ya fue ${solicitud.estado}.`);
+    }
+    const cadena = db.checadasDe(solicitud.personaId);
+    if (solicitud.checadaId && !vigentes(cadena).some((c) => c.id === solicitud.checadaId)) {
+      throw new ApiFalla(
+        409,
+        'CHECADA_YA_CORREGIDA',
+        'La checada que corrige ya fue reemplazada por otra corrección.',
+      );
+    }
+    const checada = await encadenar(
+      db.nuevoId('chk'),
+      {
+        personaId: solicitud.personaId,
+        tipo: solicitud.tipo,
+        ts: solicitud.ts,
+        // Quien registra la corrección es el admin: su IP y su navegador.
+        ip: ipDe(actor.id),
+        userAgent: agenteDe(ctx),
+        origen: 'web',
+        ...(solicitud.checadaId ? { corrigeA: solicitud.checadaId } : {}),
+      },
+      cadena.at(-1),
+    );
+    db.checadas.push(checada);
+    solicitud.estado = 'aprobada';
+    solicitud.resueltaEn = new Date().toISOString();
+    solicitud.resueltaPor = actor.id;
+    solicitud.checadaCreadaId = checada.id;
+    if (comentario) solicitud.comentario = comentario;
+    db.registrar(actor.id, 'checada.corregida', 'checada', checada.id, undefined, {
+      tipo: checada.tipo,
+      ts: checada.ts,
+      corrigeA: checada.corrigeA ?? null,
+      solicitudId: solicitud.id,
+    });
+    db.registrar(
+      actor.id,
+      'solicitud.aprobada',
+      'solicitud',
+      solicitud.id,
+      { estado: 'pendiente' },
+      { estado: 'aprobada', checadaCreadaId: checada.id, comentario: comentario || null },
+    );
+    return ok(solicitud);
+  });
+}
+
+/** Rechaza con comentario obligatorio; no crea ni cambia checadas. */
+function rechazar(ctx: ContextoPeticion) {
+  const actor = requiereRol(ctx, 'admin');
+  const solicitud = pendienteDe(ctx);
+  const comentario = comentarioDe(ctx);
+  if (comentario.length < MIN_COMENTARIO_RECHAZO || comentario.length > MAX_COMENTARIO) {
+    throw new ApiFalla(422, 'VALIDACION', 'Revisa los campos marcados.', {
+      comentario: `Explica el motivo del rechazo (${MIN_COMENTARIO_RECHAZO} a ${MAX_COMENTARIO} caracteres)`,
+    });
+  }
+  solicitud.estado = 'rechazada';
+  solicitud.resueltaEn = new Date().toISOString();
+  solicitud.resueltaPor = actor.id;
+  solicitud.comentario = comentario;
+  db.registrar(
+    actor.id,
+    'solicitud.rechazada',
+    'solicitud',
+    solicitud.id,
+    { estado: 'pendiente' },
+    { estado: 'rechazada', comentario },
+  );
+  return ok(solicitud);
+}
+
 export const rutasSolicitudes: Ruta[] = [
   { metodo: 'GET', patron: '/solicitudes', handler: listar },
   { metodo: 'POST', patron: '/solicitudes', handler: crear },
+  { metodo: 'POST', patron: '/solicitudes/:id/aprobar', handler: aprobar },
+  { metodo: 'POST', patron: '/solicitudes/:id/rechazar', handler: rechazar },
 ];

@@ -112,8 +112,12 @@ fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fue
 `Checada`: `{ id, personaId, tipo, ts, ip, userAgent, origen: "web"|"slack", hash, hashPrev, corrigeA? }`.
 
 - **Hash:** `hash = SHA-256(JSON canónico { personaId, tipo, ts, ip, userAgent, origen, corrigeA, hashPrev })`, en
-  hexadecimal. JSON canónico = llaves en orden alfabético, sin espacios, `corrigeA` ausente se escribe `null`.
-  La cadena es **por persona** en orden de inserción; la primera checada usa `hashPrev` = 64 ceros.
+  hexadecimal minúscula. JSON canónico = llaves en orden alfabético, sin espacios, UTF-8 sin normalizar, `corrigeA`
+  ausente se escribe `null`, `ts` con milisegundos y `Z`, y **sin escape HTML** (en Go: `json.Encoder` con
+  `SetEscapeHTML(false)` y sin el salto de línea final). La cadena es **por persona** en orden de inserción; la
+  primera checada usa `hashPrev` = 64 ceros.
+- **Vector de referencia:** `{"corrigeA":null,"hashPrev":"000…000","ip":"203.0.113.10","origen":"web","personaId":"p-003","tipo":"ENTRADA","ts":"2026-12-04T15:02:11.000Z","userAgent":"Mozilla/5.0 <prueba> & \"comillas\""}`
+  → `a05cac769ab0ed0aca0d837f48af776922a513686ef0e707e15341d0bf76545d` (prueba en `checadas.handler.spec.ts`).
 - **Horas:** de `ENTRADA` a `SALIDA` menos la comida; una jornada que cruza medianoche cuenta para el día de su
   `ENTRADA` (hora de México).
 
@@ -131,7 +135,8 @@ fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fue
   }
   ```
 - **Reglas:** `estado` sale de la última checada (`fuera`, `en_jornada`, `en_comida`). `checadas` trae las jornadas
-  que empezaron hoy (hora de México) más la jornada abierta aunque haya empezado otro día. `ahora` es la hora del
+  que empezaron hoy (hora de México), la jornada abierta aunque haya empezado otro día y la que terminó hoy. Una
+  `ENTRADA` con la jornada anterior sin `SALIDA` deja esa jornada como incompleta (no suma horas del tramo abierto). `ahora` es la hora del
   servidor: el cliente la usa para su reloj.
 
 ### `POST /api/v1/checadas`
@@ -140,7 +145,9 @@ fuera → `ENTRADA` → (`INICIO_COMIDA` → `FIN_COMIDA`)* → `SALIDA` → fue
 - **Errores:** 409 `SECUENCIA_INVALIDA` con `detalles.estado` y `detalles.permitidas` (separadas por coma);
   422 `VALIDACION` si `tipo` no es válido.
 - **Reglas:** `ts`, `ip`, `userAgent`, `origen` y `hash` los asigna el servidor (nunca se aceptan del cliente).
-  Bitácora: `checada.registrada`.
+  `ts` es monótono por persona: nunca anterior a su última checada. Validar el estado, encadenar y guardar es
+  **atómico por persona** (en Go: transacción con bloqueo por persona y `UNIQUE(persona_id, hash_prev)`), así dos
+  peticiones simultáneas no bifurcan la cadena: una pasa y la otra recibe 409. Bitácora: `checada.registrada`.
 
 ### `GET /api/v1/checadas/:id`
 - **Rol:** el dueño o `admin`. **Response 200:** `Checada`. **Errores:** 404 `NO_ENCONTRADO` (también si es de otra

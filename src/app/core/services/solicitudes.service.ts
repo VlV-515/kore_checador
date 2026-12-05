@@ -2,7 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL, construirUrlApi } from '../http/api.config';
-import { CrearSolicitudRequest, EstadoSolicitud, Lista, Solicitud } from '../models';
+import {
+  CrearSolicitudRequest,
+  EstadoSolicitud,
+  Lista,
+  ResolverSolicitudRequest,
+  Solicitud,
+} from '../models';
 
 export interface FiltroSolicitudes {
   estado?: EstadoSolicitud;
@@ -28,5 +34,21 @@ export class SolicitudesService {
 
   crear(datos: CrearSolicitudRequest): Observable<Solicitud> {
     return this.http.post<Solicitud>(construirUrlApi(this.base, '/solicitudes'), datos);
+  }
+
+  /** Admin: crea la checada corregida (con `corrigeA` si corrige una existente). */
+  aprobar(id: string, datos: ResolverSolicitudRequest = {}): Observable<Solicitud> {
+    return this.http.post<Solicitud>(
+      construirUrlApi(this.base, `/solicitudes/${id}/aprobar`),
+      datos,
+    );
+  }
+
+  /** Admin: el comentario es obligatorio. */
+  rechazar(id: string, datos: ResolverSolicitudRequest): Observable<Solicitud> {
+    return this.http.post<Solicitud>(
+      construirUrlApi(this.base, `/solicitudes/${id}/rechazar`),
+      datos,
+    );
   }
 }

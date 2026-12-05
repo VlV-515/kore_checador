@@ -46,9 +46,10 @@
   --ayu-light-constant: #a37acc;
 }
 
-/* ---------- Semánticos: noche (default) ---------- */
+/* ---------- Semánticos: noche (default) ----------
+ * Sin `:root` en el selector de tema para poder anidar `[data-theme]` (galería lado a lado). */
 :root,
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   color-scheme: dark;
   --k-bg: var(--ayu-dark-bg);
   --k-surface: var(--ayu-dark-panel);
@@ -72,7 +73,7 @@
 }
 
 /* ---------- Semánticos: día ---------- */
-:root[data-theme='light'] {
+[data-theme='light'] {
   color-scheme: light;
   --k-bg: var(--ayu-light-bg);
   --k-surface: var(--ayu-light-panel);

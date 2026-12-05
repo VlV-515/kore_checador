@@ -123,6 +123,12 @@ describe('checadas.handler', () => {
 
   it('muestra en "hoy" la jornada que empezó ayer y terminó hoy', async () => {
     const ayer = new Date(Date.now() - 20 * 3_600_000).toISOString();
+    // La semilla depende del día y la hora: quita lo de p-003 posterior a la entrada de prueba.
+    const corte = Date.now() - 21 * 3_600_000;
+    for (let i = db.checadas.length - 1; i >= 0; i--) {
+      const c = db.checadas[i];
+      if (c.personaId === 'p-003' && Date.parse(c.ts) >= corte) db.checadas.splice(i, 1);
+    }
     const entrada = await encadenar(
       'chk-prueba',
       {

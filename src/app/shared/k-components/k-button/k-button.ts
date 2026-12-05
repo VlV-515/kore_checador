@@ -64,7 +64,7 @@ export class KButton {
       'inline-flex w-full items-center justify-center rounded-k border font-medium',
       'transition-[filter,background-color,border-color,color] duration-150 select-none',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-      'disabled:cursor-not-allowed disabled:opacity-50',
+      'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-70',
       COLORES[this.color()],
       this.soloIcono() ? TAMANOS_ICONO[this.size()] : TAMANOS[this.size()],
     ].join(' '),

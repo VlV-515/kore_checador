@@ -1,7 +1,8 @@
 <button
   [type]="type()"
   [class]="clases()"
-  [disabled]="inactivo()"
+  [disabled]="disabled()"
+  [attr.aria-disabled]="loading() || null"
   [attr.aria-busy]="loading() || null"
   [attr.aria-label]="soloIcono() ? label() : null"
   [attr.title]="soloIcono() ? label() : null"

@@ -24,7 +24,9 @@ describe('KButton', () => {
     let clics = 0;
     fixture.componentInstance.onClick.subscribe(() => clics++);
     const boton: HTMLButtonElement = fixture.nativeElement.querySelector('button');
-    expect(boton.disabled).toBe(true);
+    // loading conserva el foco: aria-disabled en lugar de disabled nativo
+    expect(boton.disabled).toBe(false);
+    expect(boton.getAttribute('aria-disabled')).toBe('true');
     expect(boton.getAttribute('aria-busy')).toBe('true');
     boton.click();
     expect(clics).toBe(0);

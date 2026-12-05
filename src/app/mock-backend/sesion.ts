@@ -48,7 +48,7 @@ export function emitirToken(persona: PersonaDb, ahora = Date.now()): string {
   return `${cuerpo}.${firmar(cuerpo + SECRETO_MOCK)}`;
 }
 
-/** Valida el token: firma, expiración y que la persona siga activa. */
+/** Valida el token: firma, expiración, que la persona siga activa y con el mismo rol. */
 export function leerToken(token: string): PersonaDb | null {
   const partes = token.split('.');
   if (partes.length !== 3) return null;
@@ -58,7 +58,8 @@ export function leerToken(token: string): PersonaDb | null {
     const datos = JSON.parse(desdeBase64Url(payload)) as PayloadToken;
     if (datos.exp * 1000 < Date.now()) return null;
     const persona = db.personas.find((p) => p.id === datos.sub);
-    return persona && persona.estado === 'activo' ? persona : null;
+    // Si su rol cambió, el token viejo deja de valer: vuelve a iniciar sesión con el rol nuevo.
+    return persona && persona.estado === 'activo' && persona.rol === datos.rol ? persona : null;
   } catch {
     return null;
   }

@@ -62,7 +62,7 @@ function areaActiva(areaId: string): boolean {
 }
 
 /** Crea (o renueva) la invitación de un solo uso: deja sin efecto los enlaces anteriores y envía el correo. */
-function emitirInvitacion(persona: PersonaDb, ahora = new Date()): void {
+function emitirInvitacion(persona: PersonaDb, ahora = new Date()): { id: string } {
   const t = ahora.getTime();
   for (const token of db.tokens) {
     if (token.personaId === persona.id && token.tipo === 'invitacion' && !token.usadoEn) {
@@ -104,6 +104,7 @@ function emitirInvitacion(persona: PersonaDb, ahora = new Date()): void {
       expiraEn: invitacion.expiraEn,
     }),
   );
+  return invitacion;
 }
 
 function listar(ctx: ContextoPeticion) {
@@ -117,6 +118,7 @@ function listar(ctx: ContextoPeticion) {
   const descendente = ordenParam.startsWith('-');
   const orden = ordenParam.replace(/^-/, '') as (typeof ORDENES)[number];
   const detalles: Record<string, string> = {};
+  if (areaId && !db.areas.some((a) => a.id === areaId)) detalles['areaId'] = 'El área no existe';
   if (rol && !ROLES.includes(rol)) detalles['rol'] = 'Usa empleado o admin';
   if (estado && !ESTADOS.includes(estado)) detalles['estado'] = 'Usa invitado, activo o baja';
   if (!ORDENES.includes(orden))
@@ -150,7 +152,8 @@ function invitar(ctx: ContextoPeticion) {
   const nombre = texto(datos.nombre);
   const correo = texto(datos.correo).toLowerCase();
   const detalles: Record<string, string> = {};
-  if (nombre.length < 3) detalles['nombre'] = 'Escribe el nombre completo';
+  if (nombre.length < 3 || nombre.length > 120)
+    detalles['nombre'] = 'Escribe el nombre completo (3 a 120 caracteres)';
   if (!CORREO.test(correo)) detalles['correo'] = 'Ingresa un correo válido';
   if (!datos.rol || !ROLES.includes(datos.rol)) detalles['rol'] = 'Elige un rol';
   if (!datos.areaId || !areaActiva(datos.areaId)) detalles['areaId'] = 'Elige un área activa';
@@ -170,7 +173,12 @@ function invitar(ctx: ContextoPeticion) {
   const ahora = new Date();
   let persona: PersonaDb;
   if (existente) {
-    const antes = { estado: existente.estado };
+    const antes = {
+      estado: existente.estado,
+      nombre: existente.nombre,
+      rol: existente.rol,
+      areaId: existente.areaId,
+    };
     Object.assign(existente, {
       nombre,
       rol: datos.rol,
@@ -182,6 +190,9 @@ function invitar(ctx: ContextoPeticion) {
     persona = existente;
     db.registrar(actor.id, 'persona.reinvitada', 'persona', persona.id, antes, {
       estado: 'invitado',
+      nombre,
+      rol: persona.rol,
+      areaId: persona.areaId,
     });
   } else {
     persona = {
@@ -197,8 +208,9 @@ function invitar(ctx: ContextoPeticion) {
     };
     db.personas.push(persona);
   }
-  emitirInvitacion(persona, ahora);
-  db.registrar(actor.id, 'invitacion.creada', 'invitacion', persona.id, undefined, {
+  const invitacion = emitirInvitacion(persona, ahora);
+  db.registrar(actor.id, 'invitacion.creada', 'invitacion', invitacion.id, undefined, {
+    personaId: persona.id,
     nombre,
     correo,
     rol: persona.rol,
@@ -217,8 +229,10 @@ function reenviar(ctx: ContextoPeticion) {
       'Solo se reenvía la invitación de una persona invitada.',
     );
   }
-  emitirInvitacion(persona);
-  db.registrar(actor.id, 'invitacion.reenviada', 'invitacion', persona.id);
+  const invitacion = emitirInvitacion(persona);
+  db.registrar(actor.id, 'invitacion.reenviada', 'invitacion', invitacion.id, undefined, {
+    personaId: persona.id,
+  });
   return ok(aPersonaAdmin(persona));
 }
 
@@ -235,21 +249,25 @@ function cancelar(ctx: ContextoPeticion) {
   const ahora = new Date().toISOString();
   for (const inv of db.invitaciones) {
     if (inv.personaId === persona.id && (inv.estado === 'pendiente' || inv.estado === 'vencida')) {
+      const antes = { estado: inv.estado };
       inv.estado = 'cancelada';
       inv.canceladaEn = ahora;
+      db.registrar(actor.id, 'invitacion.cancelada', 'invitacion', inv.id, antes, {
+        estado: 'cancelada',
+        personaId: persona.id,
+      });
     }
   }
+  // El enlace deja de valer porque la invitación queda cancelada (auth responde TOKEN_CANCELADO).
   persona.estado = 'baja';
   persona.bajaEn = ahora;
   db.registrar(
     actor.id,
-    'invitacion.cancelada',
-    'invitacion',
+    'persona.baja',
+    'persona',
     persona.id,
     { estado: 'invitado' },
-    {
-      estado: 'baja',
-    },
+    { estado: 'baja' },
   );
   return sinContenido();
 }
@@ -263,7 +281,7 @@ function actualizar(ctx: ContextoPeticion) {
   }
   const detalles: Record<string, string> = {};
   if (datos.rol !== undefined && !ROLES.includes(datos.rol)) detalles['rol'] = 'Elige un rol';
-  if (datos.areaId !== undefined && !areaActiva(datos.areaId))
+  if (datos.areaId !== undefined && datos.areaId !== persona.areaId && !areaActiva(datos.areaId))
     detalles['areaId'] = 'Elige un área activa';
   if (Object.keys(detalles).length) {
     throw new ApiFalla(422, 'VALIDACION', 'Revisa los campos marcados.', detalles);
@@ -277,6 +295,13 @@ function actualizar(ctx: ContextoPeticion) {
   const despues = { rol: persona.rol, areaId: persona.areaId };
   if (antes.rol !== despues.rol || antes.areaId !== despues.areaId) {
     db.registrar(actor.id, 'persona.actualizada', 'persona', persona.id, antes, despues);
+    // La invitación pendiente activa la cuenta con estos datos.
+    for (const inv of db.invitaciones) {
+      if (inv.personaId === persona.id && inv.estado === 'pendiente') {
+        inv.rol = persona.rol;
+        inv.areaId = persona.areaId;
+      }
+    }
   }
   return ok(aPersonaAdmin(persona));
 }

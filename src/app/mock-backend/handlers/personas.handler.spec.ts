@@ -158,4 +158,25 @@ describe('personas y áreas (admin)', () => {
     expect(inactiva.activa).toBe(false);
     expect(db.bitacora.at(-1)!.accion).toBe('area.actualizada');
   });
+
+  it('valida el área del filtro y registra la invitación con su propio id', async () => {
+    await expect(listar({ areaId: 'a-no-existe' })).rejects.toMatchObject({ status: 422 });
+    const p = await invitar({ ...nueva, correo: 'otra@demo.kore.test' });
+    const entrada = db.bitacora.at(-1)!;
+    expect(entrada.accion).toBe('invitacion.creada');
+    expect(entrada.entidadId).toBe(p.invitacion!.id);
+    await firstValueFrom(http.delete(`/api/v1/personas/${p.id}/invitacion`, { headers: admin }));
+    const acciones = db.bitacora.slice(-2).map((b) => b.accion);
+    expect(acciones).toEqual(['invitacion.cancelada', 'persona.baja']);
+  });
+
+  it('cambiar el rol invalida la sesión vieja de esa persona', async () => {
+    const empleado = conToken((await login('empleado@demo.kore.test', 'KoreDemo2027')).token);
+    await firstValueFrom(
+      http.patch('/api/v1/personas/p-003', { rol: 'admin' }, { headers: admin }),
+    );
+    await expect(
+      firstValueFrom(http.get('/api/v1/auth/yo', { headers: empleado })),
+    ).rejects.toMatchObject({ status: 401 });
+  });
 });

@@ -184,8 +184,8 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 ## ADR-027 · Detalle de persona por query param (Entrega 4)
 
 - **Decisión:** las alertas son links a `/admin?persona=<id>` (conservando `?area=`), que abren un drawer con el estado,
-  las horas y las alertas de la persona. Se puede compartir el enlace y el botón "atrás" lo cierra. Cuando existan
-  Registros (Entrega 6) el drawer enlazará a ellos. Al cerrarlo se regresa en el historial si se abrió desde la
+  las horas y las alertas de la persona. Se puede compartir el enlace y el botón "atrás" lo cierra. El drawer enlaza a
+  Registros (`/admin/registros?persona=<id>`, Entrega 6). Al cerrarlo se regresa en el historial si se abrió desde la
   pantalla; si se llegó por enlace directo, se quita el parámetro sin agregar otra entrada.
 
 ## ADR-028 · Bajas sin borrar y reglas contra el autobloqueo (Entrega 5)
@@ -209,3 +209,33 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Decisión:** el panel de `k-menu` se muestra como popover manual (capa superior del navegador) y se coloca con la
   posición del disparador; se recoloca con scroll o cambio de tamaño. Así no lo recorta el contenedor con scroll
   horizontal de `k-table`. Sin dependencias nuevas (Popover API nativa; en pruebas sin la API se usa la clase `hidden`).
+
+## ADR-030 · PDF con generador propio, sin dependencias (Entrega 6)
+
+- **Contexto:** §4 limita las dependencias y §3 prohíbe llamadas externas; las librerías de PDF habituales pesan cientos
+  de KB y traen fuentes.
+- **Decisión:** `core/utils/pdf.ts` escribe PDF 1.4 a mano (Helvetica y Helvetica-Bold estándar con WinAnsiEncoding,
+  carta horizontal, texto, líneas y rectángulos). Cubre acentos y ñ del español. No soporta caracteres fuera de
+  WinAnsi (se sustituyen por `?`) ni texto con ajuste automático: las celdas se recortan con `…`.
+
+## ADR-031 · Checada aprobada con IP y user-agent del admin, al final de la cadena (Entrega 6)
+
+- **Decisión:** al aprobar, la checada nueva lleva el `ts` propuesto, pero la IP y el user-agent son los de quien aprueba
+  (es quien la origina) y se encadena al final de la cadena de la persona (el orden de la cadena es de inserción, no de
+  `ts`). `corrigeA` apunta a la original, que se conserva. Así la cadena verifica sin reescribir nada.
+
+## ADR-032 · Aprobar no valida la secuencia del día (Entrega 6)
+
+- **Decisión:** el servidor no rechaza una aprobación porque la secuencia resultante sea rara (p. ej. dos entradas): la
+  corrección es justo para casos fuera de la regla y el admin la revisa con la checada original a la vista. Solo se
+  impide corregir dos veces la misma checada (409 `CHECADA_YA_CORREGIDA`).
+
+## ADR-033 · CSV protegido contra fórmulas (Entrega 6)
+
+- **Decisión:** toda celda que empieza con `=`, `+`, `-`, `@`, tab o retorno se exporta con `'` al inicio (inyección de
+  fórmulas en Excel). Afecta sobre todo a motivos y comentarios escritos por personas.
+
+## ADR-034 · Periodo de registros de máximo 93 días (Entrega 6)
+
+- **Decisión:** `GET /registros` acepta hasta 93 días (un trimestre) para acotar la respuesta y el PDF; la UI explica el
+  límite antes de pedir. Para periodos más largos se exporta por partes.

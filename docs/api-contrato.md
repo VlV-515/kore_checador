@@ -368,6 +368,54 @@ personas `invitado`).
   `invitado`: si no, 409 `AREA_CON_PERSONAS`. Un área inactiva no se ofrece al invitar ni al cambiar de área.
 - **Errores:** 404 `NO_ENCONTRADO`, 422 `VALIDACION`, 409 `AREA_CON_PERSONAS`.
 
+## Solicitudes admin, registros y export (Entrega 6)
+
+Solo para `admin` (403 `SIN_PERMISO` para empleados). Resolver una solicitud **nunca** modifica la checada original.
+
+### `POST /api/v1/solicitudes/:id/aprobar`
+
+- **Body:** `ResolverSolicitudRequest` `{ comentario? }` (opcional, máximo 500 caracteres).
+- **Response 200:** `Solicitud` en `aprobada` con `resueltaPor`, `resueltaEn`, `comentario?` y `checadaCreadaId`.
+- **Reglas:**
+  - Crea una checada nueva con el `tipo` y el `ts` propuestos, `origen: 'web'`, la IP y el user-agent del admin que
+    aprueba, y `corrigeA` = la checada corregida (si la solicitud es de corrección). Se agrega al final de la cadena de
+    hashes de la persona, así que la cadena sigue verificando. La original se conserva y deja de contar (`vigentes()`).
+  - No valida la secuencia del día: el admin decide (ADR-032).
+  - Se resuelve dentro de la misma cola por persona que `POST /checadas`, para no romper la cadena con peticiones
+    simultáneas.
+  - Bitácora: `checada.corregida` (la checada nueva) y `solicitud.aprobada` (con `antes` y `despues`).
+- **Errores:** 404 `NO_ENCONTRADO`, 409 `SOLICITUD_RESUELTA`, 409 `CHECADA_YA_CORREGIDA` (otra solicitud ya corrigió
+  esa checada), 422 `VALIDACION` (`detalles.comentario`).
+
+### `POST /api/v1/solicitudes/:id/rechazar`
+
+- **Body:** `ResolverSolicitudRequest` `{ comentario }`: obligatorio, 5 a 500 caracteres (la persona necesita saber por qué).
+- **Response 200:** `Solicitud` en `rechazada`. Bitácora: `solicitud.rechazada`.
+- **Errores:** 404 `NO_ENCONTRADO`, 409 `SOLICITUD_RESUELTA`, 422 `VALIDACION` (`detalles.comentario`).
+
+### `GET /api/v1/registros`
+
+- **Query:** `desde` y `hasta` (obligatorios, `YYYY-MM-DD` en hora de México, `desde <= hasta`, máximo 93 días),
+  `personaId?`, `areaId?`.
+- **Response 200:** `RegistrosPeriodo` `{ desde, hasta, generadoEn, personas: RegistroPersona[] }`. Cada
+  `RegistroPersona` trae `personaId, nombre, correo, areaId, areaNombre, estado, minutosTotales`, `dias` (horas por día,
+  misma regla que el registro semanal), `checadas` (todas, incluidas las reemplazadas, como `ChecadaRegistro` con
+  `corregidaPor?` y `solicitudId?`), `semanas` (lunes del periodo con `confirmadaEn?` y `minutosConfirmados?`) y
+  `solicitudes` del periodo.
+- **Reglas:** incluye personas `activo` y, de `baja`, solo las que tienen checadas en el periodo; nunca `invitado`.
+  Orden por nombre.
+- **Errores:** 422 `VALIDACION` con `detalles` (`desde`, `hasta`, `personaId`, `areaId`).
+
+### Exportación (cliente)
+
+Se genera en el navegador a partir de `GET /registros`; no hay endpoint de export.
+
+- **CSV** (`registros-<desde>_<hasta>.csv`): UTF-8 con BOM, coma, fin de línea CRLF, comillas RFC 4180. Una fila por
+  checada: `Nombre, Correo, Área, Fecha, Hora, Tipo, Horas del día, Origen, IP, Corrección, Semana confirmada`. Fecha y
+  hora en `America/Mexico_City`. Una celda que empieza con `=`, `+`, `-`, `@`, tab o retorno lleva `'` al inicio (ADR-033).
+- **PDF** (`registros-<desde>_<hasta>.pdf`): carta horizontal, una sección por persona con su tabla de días y checadas,
+  generado sin dependencias (ADR-030).
+
 ## Solo demo (no implementar en la Fase 2)
 
 ### `GET /api/v1/demo/correos`

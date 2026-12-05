@@ -20,11 +20,16 @@ inferior).
 3. Abre la checada en el timeline: hora, IP, navegador y **hash encadenado** (SHA-256 con el hash anterior).
 4. Cambia a tema día con el botón de la barra superior (se recuerda).
 
-## 2. Desde el chat del equipo (1 min)
+## 2. Checar desde Slack (simulado) (1 min)
 
-1. En la barra inferior, **"Abrir chat"**. Escribe `/checar comida` → el bot confirma solo a ella.
+Kore Checador **no tiene un chat propio**. En la Fase 2 se instala como app de Slack: cualquier persona escribe
+`/checar …` en cualquier canal y el bot registra la checada. Aquí se simula esa experiencia, sin Slack real.
+
+1. En la barra inferior, **Demo → Simular Slack (/checar)**. Escribe `/checar comida` → el bot confirma; solo ella ve la respuesta,
+   como en Slack.
 2. Escribe `/checar algo` → el bot explica los comandos válidos.
-3. Cierra el chat: Checar ya muestra "En comida" y la checada con origen **Slack**.
+3. Cierra la simulación: Checar ya muestra "En comida" y la checada con origen **Slack**, con la misma hora del
+   servidor, IP y hash que una checada web.
 
 ## 3. Mi registro y una corrección (1.5 min)
 
@@ -40,7 +45,7 @@ inferior).
 3. **Solicitudes:** revisa la corrección con la checada original a la vista y **aprueba**. Se crea una checada nueva
    que corrige a la original (la original queda tachada en Registros).
 4. **Registros:** "Mes anterior" → **Exportar CSV** (abre en Excel con acentos y hora de México) y **PDF**.
-5. **Personas:** invitar a alguien → la invitación llega a **Demo → Abrir correo demo** con su enlace de activación.
+5. **Personas:** invitar a alguien → la invitación llega a **Demo → Simular correos (invitación y contraseña)** con su enlace de activación.
 
 ## 5. Integridad y auditoría (1.5 min)
 

@@ -283,8 +283,9 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Decisión:** `POST /slack/comandos` recibe el texto del comando y responde siempre 200 con un mensaje efímero
   (`tipo` ok/info/error), como espera Slack. La sesión hace del vínculo usuario de Slack ↔ persona. La checada se
   registra con la misma función que la web (`registrarChecada`), dentro de la cola por persona, con `origen: slack`.
-- **Consecuencia:** en la Fase 2 el endpoint cambia de autenticación (firma de Slack) pero no de reglas; el chat del
-  demo es un modal propio ("#checador · chat simulado").
+- **Consecuencia:** en la Fase 2 el endpoint cambia de autenticación (firma de Slack) pero no de reglas; en el demo se
+  simula con un modal ("Simulación de Slack · /checar", opción "Simular Slack (/checar)" del menú Demo), que deja claro que la app no tiene
+  chat propio.
 
 ## ADR-041 · Reiniciar el demo recargando la app (Entrega 8)
 
@@ -311,3 +312,11 @@ Formato: contexto → decisión → consecuencia. Las marcadas con **[validar]**
 - **Decisión:** el logo es blanco con fondo transparente (para `mask-image`) y no se ve en el README de GitHub en tema
   claro; el hero usa la captura de Checar. La tabla de usuarios demo lista roles y correos; las contraseñas siguen
   solo en el aviso "Modo demo" del login (§3) y la barra de demo permite entrar sin escribirlas.
+
+## ADR-045 · Nombres explícitos en la barra de demo (posterior a la Entrega 8)
+
+- **Contexto:** "Abrir chat" y "Abrir correo demo" sugerían funciones propias de la app (un chat integrado, un
+  buzón).
+- **Decisión:** todo lo simulado vive en el único menú **Demo**: "Simular Slack (/checar)" y "Simular correos
+  (invitación y contraseña)", junto a cambiar de usuario, alterar una checada y reiniciar. Los modales explican qué
+  imitan y que en la Fase 2 lo hacen Slack y el correo real.

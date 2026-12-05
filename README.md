@@ -20,7 +20,8 @@
 | Empleado       | `empleado@demo.kore.test` | Checar, mi registro (con confirmación semanal) y mis solicitudes    |
 
 Las contraseñas aparecen en el aviso **Modo demo** de la pantalla de login. Ya dentro, la barra **Demo** (abajo a la
-izquierda) cambia de usuario, abre el correo simulado, el chat del checador, altera una checada o reinicia todo.
+izquierda) cambia de usuario, simula los correos (invitación y contraseña) y el comando `/checar` de Slack, altera una checada o
+reinicia todo.
 Los datos son ficticios y viven en tu pestaña: recargar la página los reinicia.
 
 <p align="center">
@@ -29,18 +30,18 @@ Los datos son ficticios y viven en tu pestaña: recargar la página los reinicia
 
 ## Capturas
 
-| Noche                                                                | Día                                                              |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| ![Checar, tema noche](docs/img/checar-noche.png)                     | ![Checar, tema día](docs/img/checar-dia.png)                     |
-| ![Tablero de administración, tema noche](docs/img/tablero-noche.png) | ![Tablero de administración, tema día](docs/img/tablero-dia.png) |
-| ![Mi registro semanal, tema noche](docs/img/mi-registro-noche.png)   | ![Mi registro semanal, tema día](docs/img/mi-registro-dia.png)   |
-| ![Chat simulado con /checar, tema noche](docs/img/slack-noche.png)   | ![Chat simulado con /checar, tema día](docs/img/slack-dia.png)   |
+| Noche                                                                    | Día                                                                  |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| ![Checar, tema noche](docs/img/checar-noche.png)                         | ![Checar, tema día](docs/img/checar-dia.png)                         |
+| ![Tablero de administración, tema noche](docs/img/tablero-noche.png)     | ![Tablero de administración, tema día](docs/img/tablero-dia.png)     |
+| ![Mi registro semanal, tema noche](docs/img/mi-registro-noche.png)       | ![Mi registro semanal, tema día](docs/img/mi-registro-dia.png)       |
+| ![Simulación de Slack con /checar, tema noche](docs/img/slack-noche.png) | ![Simulación de Slack con /checar, tema día](docs/img/slack-dia.png) |
 
 ## Por qué existe
 
 La reforma a la Ley Federal del Trabajo (art. 132 fr. XXXIV) obliga, desde 2027, a llevar un **registro electrónico
 de la jornada** que la autoridad pueda consultar. Los equipos remotos y con horario flexible no tienen reloj en la
-pared: necesitan checar desde el navegador o el chat, con un registro que nadie pueda maquillar después.
+pared: necesitan checar desde el navegador o desde Slack, con un registro que nadie pueda maquillar después.
 
 Kore Checador resuelve eso: cada checada lleva la hora del servidor y un hash encadenado; las correcciones se piden
 con motivo y quedan auditadas sin tocar el original; la persona confirma su semana y administración ve todo en vivo.
@@ -55,7 +56,8 @@ con motivo y quedan auditadas sin tocar el original; la persona confirma su sema
 - 🔒 **Bitácora de solo agregar** con **verificación de integridad** que señala la primera checada rota.
 - ✉️ **Invitaciones** con aviso de privacidad y acuerdo de registro; bajas que conservan los registros.
 - 🌗 **Tema Ayu día/noche** con contraste WCAG AA, mobile-first y usable solo con teclado.
-- 💬 **Chat simulado**: `/checar entrada|comida|salida|estado` como lo haría un bot del equipo.
+- 💬 **Checar desde Slack (simulado)**: `/checar entrada|comida|salida|estado` como lo hará la app de Slack de la
+  Fase 2; la app no tiene chat propio.
 
 ## Cómo funciona
 
@@ -138,9 +140,9 @@ La **Fase 1** (este repo, entregas 0 a 8) está completa: ver [ROADMAP.md](ROADM
 | 5 · Personas y áreas          | Búsqueda, filtros y paginación; invitaciones; cambio de rol o área; bajas que conservan registros; catálogo de áreas               |
 | 6 · Solicitudes y registros   | Aprobar (checada nueva encadenada) o rechazar con comentario; registros por periodo; export CSV y PDF                              |
 | 7 · Bitácora y configuración  | Bitácora filtrable, verificación de integridad de la cadena, configuración validada que recalcula alertas                          |
-| 8 · Demo final                | Chat simulado con `/checar`, barra de demo (cambiar usuario, reset, correo, alterar checada), README y guion                       |
+| 8 · Demo final                | Simulación de Slack con `/checar`, barra de demo (cambiar usuario, reset, correo, alterar checada), README y guion                 |
 
-**Fase 2:** backend en Go + Postgres que implementa el contrato, correos reales y bot de chat real para el equipo.
+**Fase 2:** backend en Go + Postgres que implementa el contrato, correos reales y app de Slack real.
 
 ## Aviso legal
 

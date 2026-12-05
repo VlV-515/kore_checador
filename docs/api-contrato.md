@@ -522,5 +522,5 @@ Solo para `admin` (403 `SIN_PERMISO` para empleados).
 
 - **Cambiar de usuario:** cierra la sesión local y llama a `POST /auth/login` con el usuario demo elegido.
 - **Reiniciar demo:** recarga la app; la base en memoria se vuelve a sembrar (no hay endpoint de reset).
-- **Abrir chat:** usa `POST /slack/comandos`. **Correo demo:** `GET /demo/correos`. **Alterar una checada:**
+- **Simular Slack:** usa `POST /slack/comandos`. **Simular correos:** `GET /demo/correos`. **Alterar una checada:**
   `POST /demo/checadas/alterar`.

@@ -13,7 +13,7 @@ Demo: https://vlv-515.github.io/kore_checador/
 | 3 | Mi registro y solicitudes | KE20-9486 | Aprobada (auto) | `entrega-2..entrega-3` | `entrega-3` |
 | 4 | Tablero admin | KE20-9487 | Aprobada (auto) | `entrega-3..entrega-4` | `entrega-4` |
 | 5 | Personas y áreas | KE20-9488 | Aprobada (auto) | `entrega-4..entrega-5` | `entrega-5` |
-| 6 | Solicitudes admin, registros y export | KE20-9489 | Pendiente | — | — |
+| 6 | Solicitudes admin, registros y export | KE20-9489 | Aprobada (auto) | `entrega-5..entrega-6` | `entrega-6` |
 | 7 | Bitácora y configuración | KE20-9490 | Pendiente | — | — |
 | 8 | Demo final | KE20-9491 | Pendiente | — | — |
 
@@ -25,7 +25,7 @@ Demo: https://vlv-515.github.io/kore_checador/
 - [x] Entrega 3 — KE20-9486 · Mi registro y solicitudes
 - [x] Entrega 4 — KE20-9487 · Tablero admin
 - [x] Entrega 5 — KE20-9488 · Personas y áreas
-- [ ] Entrega 6 — KE20-9489 · Solicitudes admin, registros y export
+- [x] Entrega 6 — KE20-9489 · Solicitudes admin, registros y export
 - [ ] Entrega 7 — KE20-9490 · Bitácora y configuración
 - [ ] Entrega 8 — KE20-9491 · Demo final
 

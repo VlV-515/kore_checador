@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_URL, construirUrlApi } from '../../core/http/api.config';
-import { AlteracionDemo, CorreoSimulado, Lista } from '../../core/models';
+import { AlteracionDemo, CorreoSimulado, Lista, RespuestaSlack } from '../../core/models';
 
 /** Endpoints exclusivos del demo (`/api/v1/demo/*`); no existen en la Fase 2. */
 @Injectable({ providedIn: 'root' })
@@ -22,5 +22,13 @@ export class DemoService {
       construirUrlApi(this.base, '/demo/checadas/alterar'),
       checadaId ? { checadaId } : {},
     );
+  }
+
+  /**
+   * Envía un comando del chat simulado. En la Fase 2 este endpoint lo llama la app de Slack (firma verificada y
+   * usuario de Slack vinculado a la persona); aquí la sesión hace de ese vínculo.
+   */
+  comandoSlack(texto: string): Observable<RespuestaSlack> {
+    return this.http.post<RespuestaSlack>(construirUrlApi(this.base, '/slack/comandos'), { texto });
   }
 }

@@ -1,0 +1,104 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { AuthService } from '../../../core/auth/auth.service';
+import { apiErrorDe } from '../../../core/http/error.interceptor';
+import { TipoRespuestaSlack } from '../../../core/models';
+import { horaMx } from '../../../core/utils/fechas-mx';
+import { KButton, KIcon, KInput, KModal } from '../../../shared/k-components';
+import { DemoService } from '../demo.service';
+
+interface Mensaje {
+  id: number;
+  autor: 'persona' | 'bot';
+  texto: string;
+  ts: string;
+  tipo?: TipoRespuestaSlack;
+}
+
+export const COMANDOS_SLACK = [
+  '/checar entrada',
+  '/checar comida',
+  '/checar salida',
+  '/checar estado',
+];
+
+/**
+ * Chat simulado (estilo mensajería de equipo, sin la marca de ningún producto): `/checar entrada|salida|comida|estado`
+ * registra con `origen: 'slack'` y el bot responde solo a quien escribió.
+ */
+@Component({
+  selector: 'app-slack-chat',
+  imports: [ReactiveFormsModule, KButton, KIcon, KInput, KModal],
+  templateUrl: './slack-chat.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SlackChat {
+  private readonly demo = inject(DemoService);
+  private readonly injector = inject(Injector);
+  private readonly documento = inject(DOCUMENT);
+  protected readonly auth = inject(AuthService);
+  private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
+
+  readonly abierto = model(false);
+
+  protected readonly comandos = COMANDOS_SLACK;
+  protected readonly horaMx = horaMx;
+  protected readonly mensajes = signal<Mensaje[]>([]);
+  protected readonly enviando = signal(false);
+  protected readonly texto = new FormControl('', { nonNullable: true });
+  private secuencia = 0;
+
+  protected usar(comando: string): void {
+    this.texto.setValue(comando);
+    this.enviar();
+  }
+
+  protected enviar(): void {
+    const texto = this.texto.value.trim();
+    if (!texto || this.enviando()) return;
+    this.agregar({ autor: 'persona', texto, ts: new Date().toISOString() });
+    this.texto.setValue('');
+    this.enviando.set(true);
+    this.demo.comandoSlack(texto).subscribe({
+      next: (r) => {
+        this.enviando.set(false);
+        this.agregar({ autor: 'bot', texto: r.texto, ts: r.ts, tipo: r.tipo });
+      },
+      error: (e: unknown) => {
+        this.enviando.set(false);
+        this.agregar({
+          autor: 'bot',
+          texto: apiErrorDe(e)?.mensaje ?? 'No pude procesar el comando. Intenta de nuevo.',
+          ts: new Date().toISOString(),
+          tipo: 'error',
+        });
+      },
+    });
+  }
+
+  private agregar(m: Omit<Mensaje, 'id'>): void {
+    this.secuencia += 1;
+    this.mensajes.update((lista) => [...lista, { ...m, id: this.secuencia }]);
+    afterNextRender(
+      () => {
+        const el = this.lista()?.nativeElement;
+        if (el) el.scrollTop = el.scrollHeight;
+        // El foco vuelve al campo para seguir escribiendo comandos.
+        // (el modal vive en el overlay del CDK, fuera del host).
+        this.documento.querySelector<HTMLInputElement>('[data-slack-campo] input')?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+}

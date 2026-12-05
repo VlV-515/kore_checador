@@ -1,0 +1,272 @@
+<div class="mx-auto max-w-6xl space-y-8 px-4 py-8">
+  <header class="space-y-2">
+    <p class="text-sm font-medium text-accent-fg">Design system</p>
+    <h1 class="text-3xl font-semibold tracking-tight text-fg">Componentes k-*</h1>
+    <p class="max-w-2xl text-muted">
+      Galería viva del design system de Kore Checador: tokens Ayu (noche y día), variantes y estados
+      de cada componente. Usa el botón del topbar para cambiar de tema.
+    </p>
+  </header>
+
+  <!-- Tokens -->
+  <k-card titulo="Tokens de color" descripcion="Semánticos, sobre la paleta Ayu" icon="grid">
+    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      @for (t of tokens; track t.nombre) {
+        <li class="flex items-center gap-3 rounded-k border border-line p-2">
+          <span
+            class="h-10 w-10 shrink-0 rounded-k border border-line-strong"
+            [class]="t.clase"
+          ></span>
+          <span class="min-w-0">
+            <code class="block font-mono text-sm text-fg">{{ t.nombre }}</code>
+            <span class="block truncate text-xs text-muted">{{ t.uso }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+  </k-card>
+
+  <!-- Comparación de temas -->
+  <k-card
+    titulo="Noche y día lado a lado"
+    descripcion="Los mismos componentes con cada tema"
+    icon="sun"
+  >
+    <div class="grid gap-4 md:grid-cols-2">
+      @for (tema of ['dark', 'light']; track tema) {
+        <section
+          [attr.data-theme]="tema"
+          class="space-y-4 rounded-k-lg border border-line bg-bg p-4 text-fg"
+          [attr.aria-label]="tema === 'dark' ? 'Tema noche' : 'Tema día'"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold">{{
+              tema === 'dark' ? 'Noche · Ayu Dark Bordered' : 'Día · Ayu Light'
+            }}</span>
+            <k-logo [alto]="24" class="text-accent" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <k-button label="Primario" icon="log-in" />
+            <k-button label="Secundario" color="secondary" />
+            <k-button label="Salida" color="warn" icon="log-out" />
+          </div>
+          <div class="flex flex-wrap gap-3 text-sm">
+            <span class="text-info">● En jornada</span>
+            <span class="text-success">● Entrada</span>
+            <span class="text-warning">● 44 h</span>
+            <span class="text-danger">● Salida</span>
+            <span class="text-special">● Comida</span>
+          </div>
+          <div class="rounded-k border border-line bg-surface p-3 text-sm">
+            <p class="text-fg">Texto principal sobre surface</p>
+            <p class="text-muted">Texto secundario (muted)</p>
+          </div>
+        </section>
+      }
+    </div>
+  </k-card>
+
+  <!-- Logo -->
+  <k-card
+    titulo="k-logo"
+    descripcion="mask-image + currentColor: toma el color del tema"
+    icon="shield"
+  >
+    <div class="flex flex-wrap items-end gap-8">
+      <k-logo [alto]="56" class="text-fg" />
+      <k-logo [alto]="56" class="text-accent" />
+      <k-logo [alto]="56" class="text-info" />
+      <k-logo variante="completo" [alto]="96" class="text-fg" etiqueta="Kore" />
+    </div>
+  </k-card>
+
+  <!-- Botones -->
+  <k-card
+    titulo="k-button"
+    descripcion="color, size, icon, disabled, loading, soloIcono"
+    icon="check-circle"
+  >
+    <div class="space-y-5">
+      <div class="flex flex-wrap gap-2">
+        @for (c of coloresBoton; track c) {
+          <k-button [label]="c" [color]="c" />
+        }
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <k-button label="Pequeño" size="sm" />
+        <k-button label="Mediano" size="md" />
+        <k-button label="Grande" size="lg" icon="log-in" />
+        <k-button label="Registrar entrada" size="xl" icon="log-in" color="green" />
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <k-button label="Deshabilitado" [disabled]="true" />
+        <k-button label="Deshabilitado" color="secondary" [disabled]="true" />
+        <k-button
+          label="Guardando"
+          [loading]="cargandoDemo()"
+          (onClick)="simularCarga()"
+          icon="refresh"
+        />
+        <k-button label="Exportar" color="secondary" icon="download" />
+        <k-button label="Configuración" icon="sliders" color="secondary" [soloIcono]="true" />
+        <k-button label="Eliminar" icon="trash" color="warn" [soloIcono]="true" />
+      </div>
+    </div>
+  </k-card>
+
+  <!-- Formularios -->
+  <k-card
+    titulo="k-input y k-select con Reactive Forms"
+    descripcion="Envía vacío para ver los errores; navega con Tab"
+    icon="edit"
+  >
+    <form
+      class="grid gap-4 md:grid-cols-2"
+      [formGroup]="formulario"
+      (ngSubmit)="enviar()"
+      novalidate
+    >
+      <k-input
+        label="Nombre"
+        placeholder="Ej. Ana Torres"
+        formControlName="nombre"
+        autocomplete="name"
+      />
+      <k-input
+        label="Correo"
+        type="email"
+        placeholder="nombre@demo.kore.test"
+        formControlName="correo"
+        icon="mail"
+        hint="Usa el dominio de demo"
+      />
+      <k-select label="Área" [options]="areas" formControlName="area" />
+      <k-select
+        label="Áreas que coordina"
+        [options]="areas"
+        [multiple]="true"
+        formControlName="etiquetas"
+        hint="Selección múltiple, opcional"
+      />
+      <div class="md:col-span-2">
+        <k-input
+          label="Motivo"
+          type="textarea"
+          placeholder="Mínimo 10 caracteres"
+          formControlName="motivo"
+        />
+      </div>
+      <div class="flex flex-wrap gap-2 md:col-span-2">
+        <k-button label="Enviar" type="submit" icon="send" />
+        <k-button label="Limpiar" color="secondary" (onClick)="formulario.reset()" />
+      </div>
+    </form>
+    <div class="mt-6 grid gap-4 border-t border-line pt-6 md:grid-cols-3">
+      <k-input
+        label="Contraseña"
+        type="password"
+        placeholder="••••••••••"
+        autocomplete="new-password"
+      />
+      <k-input label="Solo lectura" [isReadonly]="true" placeholder="203.0.113.24" />
+      <k-input label="Deshabilitado" [disabled]="true" placeholder="No editable" />
+      <k-select label="Select deshabilitado" [options]="areas" [disabled]="true" />
+      <k-input label="Hora" type="time" />
+      <k-input label="Fecha" type="date" />
+    </div>
+  </k-card>
+
+  <div class="grid gap-8 lg:grid-cols-2">
+    <!-- Cards -->
+    <k-card titulo="k-card" descripcion="Con acciones en el encabezado" icon="dashboard">
+      <k-button kCardAcciones label="Ver todo" color="secondary" size="sm" />
+      <p class="text-sm text-muted">
+        Panel bordered: borde de 1 px con el token <code class="font-mono text-fg">line</code>,
+        radio moderado y sin sombra.
+      </p>
+    </k-card>
+
+    <!-- Modal y toasts -->
+    <k-card
+      titulo="k-modal y k-toast"
+      descripcion="Foco atrapado, Esc cierra; regiones aria-live"
+      icon="message"
+    >
+      <div class="flex flex-wrap gap-2">
+        <k-button label="Abrir modal" icon="plus" (onClick)="modalAbierto.set(true)" />
+        <k-button label="Info" color="secondary" icon="info" (onClick)="toastDemo('info')" />
+        <k-button
+          label="Éxito"
+          color="secondary"
+          icon="check-circle"
+          (onClick)="toastDemo('exito')"
+        />
+        <k-button
+          label="Aviso"
+          color="secondary"
+          icon="alert-triangle"
+          (onClick)="toastDemo('aviso')"
+        />
+        <k-button label="Error" color="secondary" icon="x-circle" (onClick)="toastDemo('error')" />
+      </div>
+    </k-card>
+  </div>
+
+  <!-- API -->
+  <k-card
+    titulo="Backend simulado"
+    descripcion="GET /api/v1/salud a través del interceptor mock"
+    icon="activity"
+    [loading]="consultandoSalud()"
+  >
+    <k-button
+      kCardAcciones
+      label="Consultar"
+      color="secondary"
+      size="sm"
+      icon="refresh"
+      [loading]="consultandoSalud()"
+      (onClick)="consultarSalud()"
+    />
+    @if (consultandoSalud()) {
+      <p class="text-sm text-muted" aria-live="polite">Consultando…</p>
+    } @else if (saludError()) {
+      <p class="text-sm text-danger">No se pudo consultar la API.</p>
+    } @else if (salud(); as s) {
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <div>
+          <dt class="text-muted">Estado</dt>
+          <dd class="font-medium text-success">{{ s.estado }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Modo</dt>
+          <dd class="font-medium">{{ s.modo }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Versión</dt>
+          <dd class="font-mono">{{ s.version }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Hora del servidor (UTC)</dt>
+          <dd class="font-mono">{{ s.ts }}</dd>
+        </div>
+      </dl>
+    }
+  </k-card>
+</div>
+
+<k-modal
+  [(abierto)]="modalAbierto"
+  titulo="Confirmar salida"
+  descripcion="Se registrará tu salida con la hora del servidor."
+>
+  <k-input label="Comentario (opcional)" placeholder="Ej. Termino por hoy" />
+  <k-button kModalAcciones label="Cancelar" color="secondary" (onClick)="modalAbierto.set(false)" />
+  <k-button
+    kModalAcciones
+    label="Registrar salida"
+    color="warn"
+    icon="log-out"
+    (onClick)="modalAbierto.set(false)"
+  />
+</k-modal>

@@ -47,29 +47,37 @@ export class KDrawer {
   constructor() {
     effect(() => {
       if (this.abierto()) this.adjuntar();
-      else if (this.ref?.hasAttached()) this.ref.detach();
+      else if (this.ref?.hasAttached()) {
+        // Se emite aquí para cubrir también el cierre desde el padre (`abierto = false`).
+        this.ref.detach();
+        this.cerrado.emit();
+      }
     });
     inject(DestroyRef).onDestroy(() => this.ref?.dispose());
   }
 
   cerrar(): void {
-    if (!this.abierto()) return;
     this.abierto.set(false);
-    this.cerrado.emit();
   }
 
   private adjuntar(): void {
     if (this.ref?.hasAttached()) return;
     this.ref ??= this.crearOverlay();
+    // `lado` se aplica en cada apertura, así un cambio del input se respeta.
+    this.ref.updatePositionStrategy(this.posicion());
     this.ref.attach(new TemplatePortal(this.plantilla(), this.vcr));
   }
 
-  private crearOverlay(): OverlayRef {
+  private posicion() {
     const posicion = this.overlay.position().global().top('0');
+    return this.lado() === 'derecha' ? posicion.right('0') : posicion.left('0');
+  }
+
+  private crearOverlay(): OverlayRef {
     const ref = this.overlay.create({
       hasBackdrop: true,
       backdropClass: 'k-modal-fondo',
-      positionStrategy: this.lado() === 'derecha' ? posicion.right('0') : posicion.left('0'),
+      positionStrategy: this.posicion(),
       scrollStrategy: this.overlay.scrollStrategies.block(),
       height: '100dvh',
     });

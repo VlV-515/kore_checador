@@ -9,7 +9,7 @@ import {
   provideRouter,
 } from '@angular/router';
 import { Persona } from '../models';
-import { authGuard } from './auth.guard';
+import { authGuard, cerrarSesionAbiertaGuard, sinSesionGuard } from './auth.guard';
 import { AuthService, HttpAuthService } from './auth.service';
 import { roleGuard } from './role.guard';
 
@@ -60,5 +60,33 @@ describe('guards', () => {
     });
     const r = ejecutar(roleGuard('admin')) as UrlTree;
     expect(TestBed.inject(Router).serializeUrl(r)).toBe('/checar');
+  });
+
+  function conSesion(): void {
+    sessionStorage.setItem('kore-checador.token', 'x.y.z');
+    sessionStorage.setItem('kore-checador.persona', JSON.stringify(empleado));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useClass: HttpAuthService },
+      ],
+    });
+  }
+
+  it('sinSesionGuard deja pasar sin sesión y manda al inicio del rol con sesión', () => {
+    expect(ejecutar(sinSesionGuard, '/login')).toBe(true);
+    conSesion();
+    const r = ejecutar(sinSesionGuard, '/login') as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(r)).toBe('/checar');
+  });
+
+  it('cerrarSesionAbiertaGuard cierra la sesión local antes de abrir un enlace', () => {
+    conSesion();
+    expect(ejecutar(cerrarSesionAbiertaGuard, '/activar/abc')).toBe(true);
+    expect(TestBed.inject(AuthService).autenticado()).toBe(false);
+    expect(sessionStorage.getItem('kore-checador.token')).toBeNull();
   });
 });

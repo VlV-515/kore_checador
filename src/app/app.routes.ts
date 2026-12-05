@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { authGuard, sinSesionGuard } from './core/auth/auth.guard';
+import { authGuard, cerrarSesionAbiertaGuard, sinSesionGuard } from './core/auth/auth.guard';
 import { AuthService } from './core/auth/auth.service';
 import { roleGuard } from './core/auth/role.guard';
 import { PublicLayout } from './layout/public-layout/public-layout';
@@ -35,12 +35,14 @@ export const routes: Routes = [
       },
       {
         path: 'restablecer/:token',
+        canActivate: [cerrarSesionAbiertaGuard],
         title: 'Nueva contraseña · Kore Checador',
         loadComponent: () =>
           import('./features/auth/restablecer/restablecer').then((m) => m.Restablecer),
       },
       {
         path: 'activar/:token',
+        canActivate: [cerrarSesionAbiertaGuard],
         title: 'Activar cuenta · Kore Checador',
         loadComponent: () =>
           import('./features/auth/activar-cuenta/activar-cuenta').then((m) => m.ActivarCuenta),
@@ -64,6 +66,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
       {

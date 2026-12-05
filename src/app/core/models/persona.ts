@@ -16,3 +16,30 @@ export interface Persona {
   acuerdoAceptadoEn?: string;
   bajaEn?: string;
 }
+
+/** Resumen de la invitación vigente de una persona `invitado`. */
+export interface InvitacionResumen {
+  id: string;
+  estado: 'pendiente' | 'vencida';
+  creadaEn: string;
+  expiraEn: string;
+}
+
+/** Persona en la administración: incluye su invitación si aún no activa la cuenta. */
+export interface PersonaAdmin extends Persona {
+  invitacion?: InvitacionResumen;
+}
+
+/** `POST /personas`: invita a una persona (crea la invitación y envía el correo). */
+export interface InvitarPersonaRequest {
+  nombre: string;
+  correo: string;
+  rol: Rol;
+  areaId: string;
+}
+
+/** `PATCH /personas/:id`. */
+export interface ActualizarPersonaRequest {
+  rol?: Rol;
+  areaId?: string;
+}

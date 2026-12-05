@@ -66,6 +66,10 @@ describe('tablero y áreas', () => {
     const t = await tablero();
     expect(t.alertas.some((a) => a.tipo === 'JORNADA_LARGA' && a.personaId === 'p-022')).toBe(true);
     expect(t.alertas.some((a) => a.tipo === 'SOBRE_LIMITE' && a.personaId === 'p-008')).toBe(true);
+    const sinConfirmar = t.alertas.filter((a) => a.tipo === 'SEMANA_SIN_CONFIRMAR');
+    expect(sinConfirmar.length).toBe(t.kpis.semanaAnteriorSinConfirmar);
+    expect(sinConfirmar.some((a) => a.personaId === 'p-003')).toBe(true);
+    expect(sinConfirmar.some((a) => a.personaId === 'p-004')).toBe(false);
     db.configuracion.limiteSemanalHoras = 1;
     const estricto = await tablero();
     expect(estricto.kpis.sobreLimite).toBeGreaterThan(t.kpis.sobreLimite);

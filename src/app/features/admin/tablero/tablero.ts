@@ -27,7 +27,7 @@ import { TIPO_ALERTA } from '../../../shared/presentacion/tablero';
 /** Cada cuánto se actualiza solo (con la pestaña visible). */
 export const REFRESCO_MS = 30_000;
 const ORDEN_ESTADO: Record<EstadoJornada, number> = { en_jornada: 0, en_comida: 1, fuera: 2 };
-const TODAS = '';
+const TODAS = 'todas';
 
 /** Tablero del admin: quién está en jornada, en comida o fuera ahora, KPIs, alertas y filtro por área. */
 @Component({
@@ -153,7 +153,7 @@ export class Tablero {
   }
 
   protected filtrar(valor: unknown): void {
-    const area = typeof valor === 'string' && valor ? valor : null;
+    const area = typeof valor === 'string' && valor !== TODAS ? valor : null;
     void this.router.navigate([], { queryParams: { area }, queryParamsHandling: 'merge' });
   }
 

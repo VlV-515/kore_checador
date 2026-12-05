@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { rutaSegura } from '../../../core/auth/ruta-segura';
 import { apiErrorDe } from '../../../core/http/error.interceptor';
 import { KButton, KCard, KIcon, KInput, KLogo } from '../../../shared/k-components';
 import { environment } from '../../../../environments/environment';
@@ -21,7 +22,6 @@ export class Login {
 
   /** Query params (withComponentInputBinding). */
   readonly volver = input<string>();
-  readonly motivo = input<string>();
 
   protected readonly demo = environment.demo;
   protected readonly usuariosDemo = USUARIOS_DEMO;
@@ -47,9 +47,8 @@ export class Login {
     this.error.set(null);
     this.auth.login(this.formulario.getRawValue()).subscribe({
       next: () => {
-        const destino = this.volver();
-        const seguro = destino?.startsWith('/') && !destino.startsWith('//') ? destino : null;
-        void this.router.navigateByUrl(seguro ?? this.auth.rutaInicio(), { replaceUrl: true });
+        const destino = rutaSegura(this.volver()) ?? this.auth.rutaInicio();
+        void this.router.navigateByUrl(destino, { replaceUrl: true });
       },
       error: (e: unknown) => {
         this.enviando.set(false);

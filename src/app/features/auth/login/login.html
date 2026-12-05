@@ -5,16 +5,6 @@
     <p class="text-sm text-muted">Registra tu jornada desde cualquier lugar.</p>
   </div>
 
-  @if (motivo() === 'expirada') {
-    <p
-      class="flex items-start gap-2 rounded-k border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-fg"
-      role="status"
-    >
-      <k-icon name="clock" [size]="18" class="mt-0.5 text-warning" />
-      Sesión expirada. Vuelve a iniciar sesión.
-    </p>
-  }
-
   <k-card>
     <form class="flex flex-col gap-4" [formGroup]="formulario" (ngSubmit)="entrar()" novalidate>
       @if (error(); as mensaje) {
@@ -67,7 +57,7 @@
               <p class="font-mono text-muted">{{ u.correo }} / {{ u.contrasena }}</p>
             </div>
             <k-button
-              [label]="'Usar ' + u.rol.toLowerCase()"
+              [label]="'Usar cuenta de ' + u.rol.toLowerCase()"
               color="secondary"
               size="sm"
               (onClick)="usarDemo(u.correo, u.contrasena)"

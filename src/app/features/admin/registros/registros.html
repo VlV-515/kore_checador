@@ -1,0 +1,280 @@
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:py-8">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold text-fg">Registros</h1>
+      <p class="text-sm text-muted">{{ titulo() }} · fechas y horas de México</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <k-button
+        label="Exportar CSV"
+        color="secondary"
+        icon="download"
+        [disabled]="!datos() || cargando()"
+        (onClick)="exportarCsv()"
+      />
+      <k-button
+        label="Exportar PDF"
+        color="secondary"
+        icon="file-text"
+        [disabled]="!datos() || cargando()"
+        (onClick)="exportarPdf()"
+      />
+    </div>
+  </div>
+
+  <form
+    class="grid grid-cols-2 gap-3 lg:grid-cols-4"
+    [formGroup]="formulario"
+    role="search"
+    aria-label="Filtrar registros"
+    (submit)="$event.preventDefault(); aplicar()"
+  >
+    <k-select
+      class="col-span-2 lg:col-span-1"
+      label="Persona"
+      [options]="opcionesPersona()"
+      formControlName="personaId"
+      [hideError]="true"
+    />
+    <k-select
+      class="col-span-2 lg:col-span-1"
+      label="Área"
+      [options]="opcionesArea()"
+      formControlName="areaId"
+      [hideError]="true"
+    />
+    <k-input label="Desde" type="date" formControlName="desde" [max]="hoy()" [hideError]="true" />
+    <k-input label="Hasta" type="date" formControlName="hasta" [max]="hoy()" [hideError]="true" />
+  </form>
+  <div class="flex flex-wrap items-center gap-2">
+    <k-button
+      label="Este mes"
+      color="transparent"
+      size="sm"
+      icon="calendar"
+      (onClick)="esteMes()"
+    />
+    <k-button
+      label="Mes anterior"
+      color="transparent"
+      size="sm"
+      icon="calendar"
+      (onClick)="mesAnterior()"
+    />
+  </div>
+
+  @if (errorPeriodo(); as e) {
+    <p class="flex items-center gap-2 text-sm text-danger" role="alert">
+      <k-icon name="alert-circle" [size]="16" /> {{ e }}
+    </p>
+  } @else if (error() && !mostrados()) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-k border border-line bg-surface py-8 text-center"
+      role="alert"
+    >
+      <p class="text-sm text-danger">{{ error() }}</p>
+      <k-button
+        label="Intentar de nuevo"
+        color="secondary"
+        icon="refresh"
+        (onClick)="reintentar()"
+      />
+    </div>
+  } @else {
+    @if (error()) {
+      <p class="text-sm text-warning" role="status">{{ error() }} Se muestran los últimos datos.</p>
+    }
+    <span class="sr-only" role="status">{{ cargando() ? 'Cargando registros' : '' }}</span>
+
+    @if (detalle(); as r) {
+      <!-- Detalle de una persona -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <k-button
+          label="Todas las personas"
+          color="transparent"
+          size="sm"
+          icon="chevron-left"
+          (onClick)="verTodas()"
+        />
+      </div>
+      <div class="grid gap-3 sm:grid-cols-3" [class.opacity-60]="cargando()">
+        <k-card
+          class="sm:col-span-2"
+          [titulo]="r.nombre"
+          [descripcion]="r.areaNombre + ' · ' + r.correo"
+          icon="user"
+        >
+          <div class="flex flex-wrap gap-2">
+            @if (r.estado === 'baja') {
+              <k-badge label="De baja" tono="neutral" />
+            }
+            <k-badge [label]="diasConRegistro(r).length + ' días con registro'" tono="info" />
+            <k-badge [label]="'Semanas confirmadas: ' + semanasConfirmadas(r)" tono="special" />
+          </div>
+        </k-card>
+        <k-stat
+          label="Total del periodo"
+          [valor]="formatoHHMM(r.minutosTotales)"
+          detalle="Horas trabajadas sin comida"
+          icon="clock"
+          tono="info"
+        />
+      </div>
+
+      <k-table
+        [etiqueta]="'Días de ' + r.nombre"
+        [columnas]="columnasDias"
+        [filas]="diasConRegistro(r)"
+        [loading]="cargando()"
+        vacio="Sin checadas en el periodo."
+        llave="fecha"
+      >
+        <ng-template kCelda="fecha" let-fila>
+          <span class="font-medium whitespace-nowrap text-fg first-letter:uppercase">{{
+            diaCorto(fila.fecha)
+          }}</span>
+          @for (nota of notasDia(fila); track nota) {
+            <span class="mt-1 block"
+              ><k-badge [label]="nota" tono="warning" icon="alert-triangle"
+            /></span>
+          }
+        </ng-template>
+        <ng-template kCelda="checadas" let-fila>
+          <ul
+            class="flex flex-wrap gap-1.5"
+            [attr.aria-label]="'Checadas del ' + diaCorto(fila.fecha)"
+          >
+            @for (c of checadasDia(r, fila); track c.id) {
+              <li
+                class="inline-flex items-center gap-1 rounded-k border px-2 py-0.5 text-xs tabular-nums"
+                [class.border-line]="!c.corrigeA && !c.solicitudId"
+                [class.border-warning]="!!c.corrigeA || !!c.solicitudId"
+                [class.text-muted]="!!c.corregidaPor"
+                [class.text-fg]="!c.corregidaPor"
+              >
+                <span [class.line-through]="!!c.corregidaPor"
+                  >{{ horaMx(c.ts) }} {{ tipoDe(c).label }}</span
+                >
+                @if (c.corregidaPor) {
+                  <span class="sr-only">(reemplazada por una corrección)</span>
+                } @else if (c.corrigeA) {
+                  <span class="text-warning">· corrección</span>
+                } @else if (c.solicitudId) {
+                  <span class="text-warning">· agregada</span>
+                }
+              </li>
+            }
+          </ul>
+        </ng-template>
+        <ng-template kCelda="horas" let-fila>
+          <span class="font-mono font-semibold text-fg tabular-nums">
+            {{ fila.minutosTrabajados ? formatoHHMM(fila.minutosTrabajados) : '—' }}
+          </span>
+        </ng-template>
+      </k-table>
+
+      <div class="grid gap-3 lg:grid-cols-2">
+        <k-card titulo="Confirmación semanal" icon="shield-check">
+          <ul class="divide-y divide-line">
+            @for (s of r.semanas; track s.semana) {
+              <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span class="text-fg">Semana del {{ fechaSemana(s.semana) }}</span>
+                @if (s.confirmadaEn) {
+                  <span class="text-muted">
+                    <k-badge label="Confirmada" tono="success" icon="check" />
+                    {{ fechaHoraMx(s.confirmadaEn) }} ·
+                    {{ formatoHHMM(s.minutosConfirmados ?? 0) }} h
+                  </span>
+                } @else {
+                  <k-badge label="Sin confirmar" tono="neutral" />
+                }
+              </li>
+            }
+          </ul>
+        </k-card>
+        <k-card titulo="Solicitudes del periodo" icon="inbox">
+          @if (r.solicitudes.length) {
+            <ul class="divide-y divide-line">
+              @for (s of r.solicitudes; track s.id) {
+                <li class="flex flex-col gap-1 py-2 text-sm">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <k-badge
+                      [label]="estadoSolicitud(s.estado).label"
+                      [tono]="estadoSolicitud(s.estado).tono"
+                      [icon]="estadoSolicitud(s.estado).icon"
+                    />
+                    <span class="text-fg">{{ tipos[s.tipo].label }} · {{ fechaHoraMx(s.ts) }}</span>
+                  </div>
+                  <p class="text-muted">{{ s.motivo }}</p>
+                  @if (s.comentario) {
+                    <p class="text-fg">Comentario: {{ s.comentario }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-sm text-muted">Sin solicitudes en el periodo.</p>
+          }
+        </k-card>
+      </div>
+    } @else {
+      <!-- Resumen por persona -->
+      <div class="grid gap-3 sm:grid-cols-3" [class.opacity-60]="cargando() && !!mostrados()">
+        <k-stat
+          label="Personas"
+          [valor]="'' + (mostrados()?.personas?.length ?? 0)"
+          icon="users"
+          [loading]="cargando() && !mostrados()"
+        />
+        <k-stat
+          class="sm:col-span-2"
+          label="Horas del periodo"
+          [valor]="formatoHHMM(totalMinutos())"
+          detalle="Suma de todas las personas, sin comida"
+          icon="clock"
+          tono="info"
+          [loading]="cargando() && !mostrados()"
+        />
+      </div>
+      <k-table
+        etiqueta="Horas por persona"
+        [columnas]="columnasResumen"
+        [filas]="mostrados()?.personas ?? []"
+        [loading]="cargando()"
+        vacio="Sin personas con esos filtros."
+        llave="personaId"
+      >
+        <ng-template kCelda="persona" let-fila>
+          <p class="max-w-44 truncate font-medium text-fg sm:max-w-xs">
+            {{ fila.nombre }}
+            @if (fila.estado === 'baja') {
+              <span class="text-xs font-normal text-muted">(baja)</span>
+            }
+          </p>
+          <p class="max-w-44 truncate text-xs text-muted sm:max-w-xs">{{ fila.areaNombre }}</p>
+        </ng-template>
+        <ng-template kCelda="dias" let-fila>
+          <span class="font-mono text-fg tabular-nums">{{ diasConRegistro(fila).length }}</span>
+        </ng-template>
+        <ng-template kCelda="horas" let-fila>
+          <span class="font-mono font-semibold text-fg tabular-nums">{{
+            formatoHHMM(fila.minutosTotales)
+          }}</span>
+        </ng-template>
+        <ng-template kCelda="semanas" let-fila>
+          <span class="text-fg">{{ semanasConfirmadas(fila) }}</span>
+        </ng-template>
+        <ng-template kCelda="acciones" let-fila>
+          <k-button
+            [label]="'Ver detalle de ' + fila.nombre"
+            color="transparent"
+            size="sm"
+            icon="chevron-right"
+            [soloIcono]="true"
+            (onClick)="verDetalle(fila)"
+          />
+        </ng-template>
+      </k-table>
+    }
+  }
+</div>

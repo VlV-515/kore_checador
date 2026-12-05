@@ -1,0 +1,59 @@
+<div class="fixed bottom-4 left-4 z-30">
+  <k-button label="Correo demo" icon="inbox" color="secondary" (onClick)="abrir()" />
+</div>
+
+<k-drawer
+  [(abierto)]="abierta"
+  titulo="Bandeja de correo (demo)"
+  descripcion="Correos simulados que enviaría el servidor"
+  lado="izquierda"
+>
+  @if (cargando()) {
+    <ul class="flex flex-col gap-3" aria-busy="true" aria-label="Cargando correos">
+      @for (i of [1, 2, 3]; track i) {
+        <li class="h-24 animate-pulse rounded-k border border-line bg-surface-2"></li>
+      }
+    </ul>
+  } @else if (error()) {
+    <div class="flex flex-col items-center gap-3 py-8 text-center" role="alert">
+      <k-icon name="alert-circle" [size]="28" class="text-danger" />
+      <p class="text-sm text-fg">No se pudo cargar la bandeja.</p>
+      <k-button label="Reintentar" color="secondary" size="sm" (onClick)="cargar()" />
+    </div>
+  } @else {
+    <ul class="flex flex-col gap-3">
+      @for (correo of correos(); track correo.id) {
+        <li class="rounded-k border border-line bg-bg p-3">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-sm font-semibold text-fg">{{ correo.asunto }}</p>
+            <span
+              class="shrink-0 rounded px-1.5 py-0.5 text-[11px]"
+              [class]="
+                correo.tipo === 'invitacion' ? 'bg-info/15 text-info' : 'bg-special/15 text-special'
+              "
+            >
+              {{ correo.tipo === 'invitacion' ? 'Invitación' : 'Recuperación' }}
+            </span>
+          </div>
+          <p class="mt-0.5 text-xs text-muted">
+            Para {{ correo.para }} · {{ fechaHoraMx(correo.enviadoEn) }}
+          </p>
+          <p class="mt-2 text-sm text-fg">{{ correo.cuerpo }}</p>
+          <div class="mt-3">
+            <k-button
+              [label]="correo.tipo === 'invitacion' ? 'Activar cuenta' : 'Restablecer contraseña'"
+              size="sm"
+              icon="link"
+              (onClick)="abrirEnlace(correo)"
+            />
+          </div>
+        </li>
+      } @empty {
+        <li class="flex flex-col items-center gap-2 py-10 text-center">
+          <k-icon name="inbox" [size]="32" class="text-muted" />
+          <p class="text-sm text-muted">No hay correos todavía.</p>
+        </li>
+      }
+    </ul>
+  }
+</k-drawer>

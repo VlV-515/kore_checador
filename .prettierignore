@@ -1,0 +1,15 @@
+dist
+node_modules
+.angular
+coverage
+package-lock.json
+.claude/skills/angular-developer
+.claude/skills/angular-new-app
+.claude/skills/banner-design
+.claude/skills/brand
+.claude/skills/caveman
+.claude/skills/design
+.claude/skills/design-system
+.claude/skills/slides
+.claude/skills/ui-styling
+.claude/skills/ui-ux-pro-max

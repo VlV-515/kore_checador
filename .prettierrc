@@ -8,5 +8,7 @@
         "parser": "angular"
       }
     }
-  ]
+  ],
+  "trailingComma": "all",
+  "semi": true
 }

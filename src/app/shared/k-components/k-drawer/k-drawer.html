@@ -1,0 +1,38 @@
+<ng-template #plantilla>
+  <div
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="idTitulo"
+    [attr.aria-describedby]="descripcion() ? idDescripcion : null"
+    class="flex h-dvh w-[min(100vw,22rem)] flex-col bg-surface text-fg shadow-2xl"
+    [class.border-l]="lado() === 'derecha'"
+    [class.border-r]="lado() === 'izquierda'"
+    [class.border-line-strong]="true"
+    [class.sm:w-[28rem]]="ancho() === 'md'"
+  >
+    <header class="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+      <div class="min-w-0">
+        <h2 [id]="idTitulo" class="text-lg font-semibold">{{ titulo() }}</h2>
+        @if (descripcion()) {
+          <p [id]="idDescripcion" class="mt-1 text-sm text-muted">{{ descripcion() }}</p>
+        }
+      </div>
+      <k-button
+        label="Cerrar"
+        icon="x"
+        color="transparent"
+        size="sm"
+        [soloIcono]="true"
+        (onClick)="cerrar()"
+      />
+    </header>
+    <div class="flex-1 overflow-y-auto px-5 py-4">
+      <ng-content />
+    </div>
+    <footer class="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3 empty:hidden">
+      <ng-content select="[kDrawerAcciones]" />
+    </footer>
+  </div>
+</ng-template>

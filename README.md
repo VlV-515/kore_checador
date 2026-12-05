@@ -24,9 +24,10 @@ responde la API con las mismas reglas que tendrá el servidor real.
 
 En construcción por entregas (ver [ROADMAP.md](ROADMAP.md)).
 
-| Entrega | Qué agrega |
-|---|---|
-| 0 · Base | Design system `k-*` con tema Ayu día/noche, galería [`/componentes`](https://vlv-515.github.io/kore_checador/componentes), backend simulado con `GET /api/v1/salud`, deploy a Pages |
+| Entrega                   | Qué agrega                                                                                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 · Base                  | Design system `k-*` con tema Ayu día/noche, galería [`/componentes`](https://vlv-515.github.io/kore_checador/componentes), backend simulado con `GET /api/v1/salud`, deploy a Pages                           |
+| 1 · Autenticación y shell | Login con usuarios demo, activación por invitación (aviso de privacidad + acuerdo de registro de jornada), recuperación de contraseña, bandeja de correo simulada, layout por rol (empleado / administración) |
 
 ## Stack
 

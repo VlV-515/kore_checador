@@ -17,7 +17,7 @@
       placeholder="Elige el tipo"
     />
     <div class="grid grid-cols-2 gap-3">
-      <k-input label="Fecha" type="date" formControlName="fecha" />
+      <k-input label="Fecha" type="date" formControlName="fecha" [max]="hoy()" />
       <k-input label="Hora" type="time" formControlName="hora" hint="Hora de México" />
     </div>
     <k-input

@@ -1,0 +1,40 @@
+<k-modal
+  [(abierto)]="abierto"
+  titulo="Solicitar corrección"
+  descripcion="La checada original no se modifica: si la administración aprueba, se agrega una checada nueva."
+>
+  <form
+    id="form-nueva-solicitud"
+    class="flex flex-col gap-4"
+    [formGroup]="formulario"
+    (ngSubmit)="enviar()"
+    novalidate
+  >
+    <k-select
+      label="Tipo de checada"
+      [options]="tipos"
+      formControlName="tipo"
+      placeholder="Elige el tipo"
+    />
+    <div class="grid grid-cols-2 gap-3">
+      <k-input label="Fecha" type="date" formControlName="fecha" />
+      <k-input label="Hora" type="time" formControlName="hora" hint="Hora de México" />
+    </div>
+    <k-input
+      label="Motivo"
+      type="textarea"
+      [rows]="3"
+      formControlName="motivo"
+      [hint]="'Mínimo ' + minimo + ' caracteres. Lo verá la administración.'"
+      placeholder="Ej. Olvidé registrar mi salida al terminar la junta"
+    />
+  </form>
+  <k-button kModalAcciones label="Cancelar" color="secondary" (onClick)="abierto.set(false)" />
+  <k-button
+    kModalAcciones
+    label="Enviar solicitud"
+    icon="send"
+    [loading]="enviando()"
+    (onClick)="enviar()"
+  />
+</k-modal>

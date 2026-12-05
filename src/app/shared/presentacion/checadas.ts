@@ -1,4 +1,4 @@
-import { EstadoJornada, OrigenChecada, TipoChecada } from '../../core/models';
+import { EstadoJornada, EstadoSolicitud, OrigenChecada, TipoChecada } from '../../core/models';
 import { KBadgeTono, KButtonColor, KIconName } from '../k-components';
 
 /** Cómo se presenta cada tipo de checada en toda la UI. */
@@ -54,3 +54,12 @@ export const ESTADO_JORNADA: Record<EstadoJornada, { label: string; tono: KBadge
 };
 
 export const ORIGEN_CHECADA: Record<OrigenChecada, string> = { web: 'Web', slack: 'Slack' };
+
+export const ESTADO_SOLICITUD: Record<
+  EstadoSolicitud,
+  { label: string; tono: KBadgeTono; icon: KIconName }
+> = {
+  pendiente: { label: 'Pendiente', tono: 'accent', icon: 'clock' },
+  aprobada: { label: 'Aprobada', tono: 'success', icon: 'check' },
+  rechazada: { label: 'Rechazada', tono: 'danger', icon: 'x' },
+};

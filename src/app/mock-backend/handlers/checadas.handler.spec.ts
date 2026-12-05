@@ -41,6 +41,7 @@ describe('checadas.handler', () => {
   it('registra una jornada completa con hora del servidor y hash encadenado', async () => {
     const antes = Date.now();
     const anterior = db.checadasDe('p-003').at(-1);
+    const bitacoraPrevia = db.bitacora.length;
     const entrada = await checar('ENTRADA');
     expect(new Date(entrada.ts).getTime()).toBeGreaterThanOrEqual(antes);
     expect(entrada.hashPrev).toBe(anterior?.hash ?? HASH_GENESIS);
@@ -59,7 +60,9 @@ describe('checadas.handler', () => {
       'SALIDA',
     ]);
     expect(await verificarCadena(db.checadasDe('p-003'))).toBe(true);
-    expect(db.bitacora.filter((b) => b.accion === 'checada.registrada')).toHaveLength(4);
+    expect(
+      db.bitacora.slice(bitacoraPrevia).filter((b) => b.accion === 'checada.registrada'),
+    ).toHaveLength(4);
   });
 
   it('responde 409 ante una secuencia inválida', async () => {

@@ -2,7 +2,9 @@ import { ApiFalla } from './api-falla';
 import { Handler } from './contexto';
 import { rutasAreas } from './handlers/areas.handler';
 import { rutasAuth } from './handlers/auth.handler';
+import { rutasBitacora } from './handlers/bitacora.handler';
 import { rutasChecadas } from './handlers/checadas.handler';
+import { rutasConfiguracion } from './handlers/configuracion.handler';
 import { rutasDemo } from './handlers/demo.handler';
 import { rutasPersonas } from './handlers/personas.handler';
 import { rutasRegistro } from './handlers/registro.handler';
@@ -29,6 +31,8 @@ export const RUTAS: Ruta[] = [
   ...rutasPersonas,
   ...rutasTablero,
   ...rutasRegistros,
+  ...rutasBitacora,
+  ...rutasConfiguracion,
   ...rutasDemo,
 ];
 

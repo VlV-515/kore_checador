@@ -5,6 +5,7 @@ import { Area, Configuracion, CorreoSimulado, Invitacion, Rol } from '../core/mo
 import type { EstadoDb, PersonaDb, TokenDb } from './mock-db';
 import { correoInvitacion } from './correos';
 import { crearPrng, tokenSemilla } from './prng';
+import { generarBitacora } from './semilla-bitacora';
 import { generarChecadas } from './semilla-checadas';
 import { generarSolicitudesYConfirmaciones } from './semilla-solicitudes';
 
@@ -113,7 +114,7 @@ export async function generarSemilla(ahora: Date): Promise<EstadoDb> {
     invitaciones,
     tokens,
     correos,
-    bitacora: [],
+    bitacora: generarBitacora({ personas, invitaciones, checadas, solicitudes, confirmaciones }),
     checadas,
     solicitudes,
     confirmaciones,

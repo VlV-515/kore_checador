@@ -1,4 +1,4 @@
-import { Checada, OrigenChecada, TipoChecada } from '../core/models';
+import { Checada, MotivoRotura, OrigenChecada, TipoChecada } from '../core/models';
 import { sha256Hex } from './cripto';
 
 /** `hashPrev` de la primera checada de cada persona. */
@@ -50,15 +50,23 @@ export async function encadenar(
   return { id, ...resto, ...(corrigeA ? { corrigeA } : {}), hash, hashPrev };
 }
 
-/** Verifica la cadena de una persona (en orden de inserción). */
-export async function verificarCadena(checadas: readonly Checada[]): Promise<boolean> {
+/** Primera checada rota de una cadena (en orden de inserción) o `null` si toda la cadena verifica. */
+export async function primeraRota(
+  checadas: readonly Checada[],
+): Promise<{ checada: Checada; posicion: number; motivo: MotivoRotura } | null> {
   let prev = HASH_GENESIS;
-  for (const c of checadas) {
-    if (c.hashPrev !== prev) return false;
-    if ((await hashChecada(c, prev)) !== c.hash) return false;
+  for (const [i, c] of checadas.entries()) {
+    if (c.hashPrev !== prev) return { checada: c, posicion: i + 1, motivo: 'enlace' };
+    if ((await hashChecada(c, prev)) !== c.hash)
+      return { checada: c, posicion: i + 1, motivo: 'hash' };
     prev = c.hash;
   }
-  return true;
+  return null;
+}
+
+/** Verifica la cadena de una persona (en orden de inserción). */
+export async function verificarCadena(checadas: readonly Checada[]): Promise<boolean> {
+  return (await primeraRota(checadas)) === null;
 }
 
 /**

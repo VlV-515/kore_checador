@@ -1,17 +1,30 @@
 <div
-  class="fixed bottom-4 left-4 z-30 flex flex-wrap gap-2"
+  class="fixed bottom-4 left-4 z-30 flex flex-wrap items-center gap-2"
   role="toolbar"
   aria-label="Herramientas del demo"
 >
-  <k-button label="Correo demo" icon="inbox" color="secondary" (onClick)="abrirCorreo()" />
+  <k-menu
+    label="Herramientas del demo"
+    alinear="inicio"
+    [items]="opciones()"
+    (seleccion)="elegir($event)"
+  >
+    <span
+      class="inline-flex h-10 items-center gap-2 rounded-k border border-line-strong bg-surface-2 px-3 text-sm font-medium text-fg"
+    >
+      <k-icon name="wand" [size]="18" />
+      Demo
+      <k-icon name="chevron-up" [size]="16" class="text-muted" />
+    </span>
+  </k-menu>
   @if (auth.persona()) {
     <k-button
-      label="Alterar checada"
-      icon="wand"
+      label="Abrir chat"
+      icon="message"
       color="secondary"
-      [loading]="alterando()"
-      (onClick)="alterarChecada()"
+      (onClick)="chatAbierto.set(true)"
     />
   }
 </div>
 <app-bandeja-correo />
+<app-slack-chat [(abierto)]="chatAbierto" />

@@ -486,4 +486,5 @@ Solo para `admin` (403 `SIN_PERMISO` para empleados).
 - Suma 7 minutos al `ts` de la checada **sin** recalcular su hash ni registrar nada en la bitácora: simula que alguien
   editó la base directamente, para que `POST /bitacora/verificacion` lo detecte.
 - **Response 200:** `AlteracionDemo` `{ checadaId, personaId, nombre, tsAntes, tsDespues }`. 404 si `checadaId` no
-  existe.
+  existe; 409 `SIN_CHECADAS` si no hay checadas que alterar. Los endpoints `/demo/*` solo existen con
+  `environment.demo`.

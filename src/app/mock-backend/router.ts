@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { ApiFalla } from './api-falla';
 import { Handler } from './contexto';
 import { rutasAreas } from './handlers/areas.handler';
@@ -33,7 +34,8 @@ export const RUTAS: Ruta[] = [
   ...rutasRegistros,
   ...rutasBitacora,
   ...rutasConfiguracion,
-  ...rutasDemo,
+  // Utilidades del demo (correo simulado, alterar una checada): solo con `environment.demo`.
+  ...(environment.demo ? rutasDemo : []),
 ];
 
 export interface Coincidencia {

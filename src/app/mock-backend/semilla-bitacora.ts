@@ -22,7 +22,8 @@ export function generarBitacora(datos: DatosBitacoraSemilla): Bitacora[] {
 
   for (const p of datos.personas) {
     const invitacion = datos.invitaciones.find((i) => i.personaId === p.id);
-    const invitacionId = invitacion?.id ?? `inv-s-${p.id}`;
+    // Las personas sembradas como activas no tienen registro de invitación: la entrada no apunta a ninguna.
+    const invitacionId = invitacion?.id ?? null;
     if (p.id !== ADMIN_SEMILLA) {
       agregar({
         ts: invitacion?.creadaEn ?? p.creadaEn,

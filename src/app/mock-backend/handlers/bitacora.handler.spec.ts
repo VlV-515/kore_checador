@@ -10,6 +10,7 @@ import {
   Tablero,
   VerificacionIntegridad,
 } from '../../core/models';
+import { diaClaveMx } from '../../core/utils/fechas-mx';
 import { mockBackendInterceptor } from '../mock-backend.interceptor';
 import { db } from '../mock-db';
 
@@ -55,7 +56,7 @@ describe('bitácora, integridad y configuración', () => {
     const solicitudes = await bitacora({ entidad: 'solicitud' });
     expect(solicitudes.items.every((e) => e.entidad === 'solicitud')).toBe(true);
 
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = diaClaveMx(new Date());
     const deHoy = await bitacora({ desde: hoy, hasta: hoy, tamanoPagina: '100' });
     // El login del admin es de hoy.
     expect(deHoy.items.some((e) => e.accion === 'login')).toBe(true);
@@ -139,5 +140,44 @@ describe('bitácora, integridad y configuración', () => {
     ]) {
       await expect(firstValueFrom(peticion)).rejects.toMatchObject({ status: 403 });
     }
+  });
+
+  it('reporta enlace roto, solo la primera rota de cada cadena y una por persona', async () => {
+    const ana = db.checadasDe('p-003');
+    const otra = db.checadasDe('p-004');
+    // Dos alteraciones en la cadena de Ana: se reporta solo la primera (enlace roto).
+    ana[10].hashPrev = 'f'.repeat(64);
+    ana[20].ts = new Date(Date.parse(ana[20].ts) + 60_000).toISOString();
+    otra[5].ip = '198.51.100.250';
+    const r = await verificar();
+    expect(r.ok).toBe(false);
+    expect(r.rotas).toHaveLength(2);
+    const deAna = r.rotas.find((x) => x.personaId === 'p-003')!;
+    expect(deAna).toMatchObject({ checadaId: ana[10].id, posicion: 11, motivo: 'enlace' });
+    const deOtra = r.rotas.find((x) => x.personaId === 'p-004')!;
+    expect(deOtra).toMatchObject({ checadaId: otra[5].id, posicion: 6, motivo: 'hash' });
+  });
+
+  it('el periodo usa días de México (UTC−6) en los bordes', async () => {
+    const dia = '2026-11-10';
+    const marca = (id: string, ts: string) =>
+      db.bitacora.push({
+        id,
+        ts,
+        actorId: null,
+        accion: 'prueba.borde',
+        entidad: 'area',
+        entidadId: null,
+      });
+    marca('bit-borde-1', '2026-11-11T05:59:00.000Z'); // 23:59 del 10 en México
+    marca('bit-borde-2', '2026-11-11T06:00:00.000Z'); // 00:00 del 11 en México
+    const delDia = await bitacora({ accion: 'prueba.borde', desde: dia, hasta: dia });
+    expect(delDia.items.map((e) => e.id)).toEqual(['bit-borde-1']);
+    const delSiguiente = await bitacora({
+      accion: 'prueba.borde',
+      desde: '2026-11-11',
+      hasta: '2026-11-11',
+    });
+    expect(delSiguiente.items.map((e) => e.id)).toEqual(['bit-borde-2']);
   });
 });

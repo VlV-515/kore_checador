@@ -267,7 +267,7 @@ function cancelar(ctx: ContextoPeticion) {
     'persona',
     persona.id,
     { estado: 'invitado' },
-    { estado: 'baja' },
+    { estado: 'baja', bajaEn: ahora },
   );
   return sinContenido();
 }
@@ -327,9 +327,7 @@ function darDeBaja(ctx: ContextoPeticion) {
     'persona',
     persona.id,
     { estado: 'activo' },
-    {
-      estado: 'baja',
-    },
+    { estado: 'baja', bajaEn: persona.bajaEn },
   );
   return ok(aPersonaAdmin(persona));
 }

@@ -1,4 +1,10 @@
-import { CrearChecadaRequest, JornadaHoy, TipoChecada } from '../../core/models';
+import {
+  Checada,
+  CrearChecadaRequest,
+  JornadaHoy,
+  OrigenChecada,
+  TipoChecada,
+} from '../../core/models';
 import { diaClaveMx } from '../../core/utils/fechas-mx';
 import { PERMITIDAS, agruparJornadas, estadoTras } from '../../core/utils/horas';
 import { ApiFalla } from '../api-falla';
@@ -32,7 +38,7 @@ export function agenteDe(ctx: ContextoPeticion): string {
   );
 }
 
-function jornadaHoy(personaId: string, ahora = new Date()): JornadaHoy {
+export function jornadaHoy(personaId: string, ahora = new Date()): JornadaHoy {
   const checadas = ordenadas(personaId);
   const estado = estadoTras(checadas.at(-1)?.tipo);
   const hoy = diaClaveMx(ahora);
@@ -57,16 +63,34 @@ function hoy(ctx: ContextoPeticion) {
 
 function registrar(ctx: ContextoPeticion) {
   const persona = requiereSesion(ctx);
-  return enCola(persona.id, () => registrarEnOrden(ctx, persona.id));
-}
-
-async function registrarEnOrden(ctx: ContextoPeticion, personaId: string) {
   const tipo = (ctx.cuerpo as Partial<CrearChecadaRequest> | null)?.tipo;
   if (!tipo || !TIPOS.includes(tipo)) {
     throw new ApiFalla(422, 'VALIDACION', 'El tipo de checada no es válido.', {
       tipo: `Debe ser uno de: ${TIPOS.join(', ')}`,
     });
   }
+  return registrarChecada(persona.id, tipo, 'web', agenteDe(ctx)).then((c) => creado(c));
+}
+
+/**
+ * Registra una checada con las reglas del servidor (secuencia, hora monótona, IP, hash encadenado y bitácora) dentro
+ * de la cola de la persona. La usan la web (`POST /checadas`) y el bot de Slack. 409 `SECUENCIA_INVALIDA` si no toca.
+ */
+export function registrarChecada(
+  personaId: string,
+  tipo: TipoChecada,
+  origen: OrigenChecada,
+  userAgent: string,
+): Promise<Checada> {
+  return enCola(personaId, () => registrarEnOrden(personaId, tipo, origen, userAgent));
+}
+
+async function registrarEnOrden(
+  personaId: string,
+  tipo: TipoChecada,
+  origen: OrigenChecada,
+  userAgent: string,
+): Promise<Checada> {
   const previas = ordenadas(personaId);
   const estado = estadoTras(previas.at(-1)?.tipo);
   const permitidas = PERMITIDAS[estado];
@@ -94,8 +118,8 @@ async function registrarEnOrden(ctx: ContextoPeticion, personaId: string) {
       tipo,
       ts: ts.toISOString(),
       ip: ipDe(personaId),
-      userAgent: agenteDe(ctx),
-      origen: 'web',
+      userAgent,
+      origen,
     },
     cadena.at(-1),
   );
@@ -105,7 +129,7 @@ async function registrarEnOrden(ctx: ContextoPeticion, personaId: string) {
     ts: checada.ts,
     origen: checada.origen,
   });
-  return creado(checada);
+  return checada;
 }
 
 function verUna(ctx: ContextoPeticion) {

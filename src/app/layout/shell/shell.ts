@@ -12,6 +12,7 @@ import {
   KMenu,
   KMenuItem,
 } from '../../shared/k-components';
+import { environment } from '../../../environments/environment';
 import { TemaToggle } from '../tema-toggle/tema-toggle';
 
 interface ItemNav {
@@ -65,6 +66,8 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  /** En el demo la barra fija de herramientas ocupa la esquina inferior izquierda. */
+  protected readonly demo = environment.demo;
   protected readonly menuMovil = signal(false);
   protected readonly grupos = computed<GrupoNav[]>(() =>
     this.auth.esAdmin()

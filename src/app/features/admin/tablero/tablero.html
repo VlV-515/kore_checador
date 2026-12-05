@@ -325,5 +325,15 @@
     </div>
     <span class="sr-only" role="status">Cargando detalle</span>
   }
+  @if (persona()) {
+    <a
+      kDrawerAcciones
+      routerLink="/admin/registros"
+      [queryParams]="{ persona: persona() }"
+      class="inline-flex items-center justify-center gap-2 rounded-k border border-line bg-surface px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      Ver registros
+    </a>
+  }
   <k-button kDrawerAcciones label="Cerrar" color="secondary" (onClick)="drawerAbierto.set(false)" />
 </k-drawer>

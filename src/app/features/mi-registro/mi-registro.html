@@ -93,13 +93,15 @@
               class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
               [class.opacity-60]="esFuturo(dia)"
             >
-              <div class="w-28 shrink-0">
+              <div class="w-full shrink-0 sm:w-28">
                 <p class="text-sm font-medium text-fg first-letter:uppercase">
                   {{ diaCorto(dia.fecha) }}
                 </p>
               </div>
               <div class="min-w-0 flex-1">
-                <p class="font-mono text-sm text-fg tabular-nums">{{ resumenDia(dia) }}</p>
+                <p class="font-mono text-sm whitespace-nowrap text-fg tabular-nums">
+                  {{ resumenDia(dia) }}
+                </p>
                 <div class="mt-1 flex flex-wrap gap-1.5">
                   @if (dia.abiertaVencida) {
                     <k-badge label="Abierta sin salida" tono="warning" icon="alert-triangle" />

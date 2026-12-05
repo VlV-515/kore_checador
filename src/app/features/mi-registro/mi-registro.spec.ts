@@ -88,6 +88,7 @@ describe('MiRegistro', () => {
       confirmadaEn: new Date().toISOString(),
       minutosTotales: 2700,
     });
+    fixture.detectChanges();
     http.expectOne(url).flush(semana());
     expect(exito).toHaveBeenCalled();
 
@@ -98,7 +99,33 @@ describe('MiRegistro', () => {
         { codigo: 'YA_CONFIRMADA', mensaje: 'Esta semana ya está confirmada.' },
         { status: 409, statusText: 'Conflict' },
       );
+    fixture.detectChanges();
     http.expectOne(url).flush(semana());
     expect(error).toHaveBeenCalledWith('Esta semana ya está confirmada.', 'No se confirmó');
+  });
+
+  it('al cambiar de semana cancela la anterior y no muestra sus datos', async () => {
+    const { fixture, http } = crear();
+    fixture.detectChanges();
+    const vieja = http.expectOne(url);
+    const otra = sumarDias(anterior, -7);
+    fixture.componentRef.setInput('semana', otra);
+    fixture.detectChanges();
+    expect(vieja.cancelled).toBe(true);
+    http
+      .expectOne(`/api/v1/registro/semanas/${otra}`)
+      .flush(semana({ semana: otra, minutosTotales: 600 }));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('10:00');
+  });
+
+  it('bloquea la confirmación con una jornada abierta y lo explica', async () => {
+    const { fixture, http } = crear();
+    fixture.detectChanges();
+    http
+      .expectOne(url)
+      .flush(semana({ puedeConfirmar: false, motivoNoConfirmable: 'JORNADA_ABIERTA' }));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Tienes una jornada abierta');
   });
 });

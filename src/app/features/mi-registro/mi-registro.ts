@@ -1,22 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { apiErrorDe } from '../../core/http/error.interceptor';
-import { Checada, DiaRegistro, SemanaRegistro } from '../../core/models';
+import { DiaRegistro, SemanaRegistro } from '../../core/models';
 import { RegistroService } from '../../core/services/registro.service';
 import {
   diaCortoClave,
   esLunes,
+  fechaCortaClave,
   fechaHoraMx,
-  fechaMx,
   horaMx,
   inicioDiaMx,
   lunesDe,
@@ -56,27 +50,33 @@ export class MiRegistro {
   protected readonly formatoHHMM = formatoHHMM;
   protected readonly formatoHoras = formatoHoras;
   protected readonly diaCorto = diaCortoClave;
-  private readonly lunesActual = lunesDe(Date.now());
+  /** Se recalcula al cargar: una pestaña abierta pasado el domingo puede llegar a la semana nueva. */
+  private readonly lunesActual = signal(lunesDe(Date.now()));
 
   protected readonly lunes = computed(() => {
     const s = this.semana();
-    return s && esLunes(s) && s <= this.lunesActual ? s : this.lunesActual;
+    const actual = this.lunesActual();
+    return s && esLunes(s) && s <= actual ? s : actual;
   });
-  protected readonly esActual = computed(() => this.lunes() === this.lunesActual);
+  protected readonly esActual = computed(() => this.lunes() === this.lunesActual());
   protected readonly rango = computed(() => {
-    const inicio = inicioDiaMx(this.lunes());
-    const fin = inicioDiaMx(sumarDias(this.lunes(), 6));
-    return `${fechaMx(inicio).slice(0, 6)} – ${fechaMx(fin)}`;
+    const lunes = this.lunes();
+    return `${fechaCortaClave(lunes)} – ${fechaCortaClave(sumarDias(lunes, 6), true)}`;
   });
 
-  protected readonly datos = signal<SemanaRegistro | null>(null);
+  private readonly respuesta = signal<SemanaRegistro | null>(null);
+  /** Solo la semana que se ve: mientras carga otra, no se muestran (ni se usan) datos de la anterior. */
+  protected readonly datos = computed(() => {
+    const r = this.respuesta();
+    return r && r.semana === this.lunes() ? r : null;
+  });
+  private readonly recarga = signal(0);
   protected readonly cargando = signal(true);
   protected readonly error = signal(false);
   protected readonly confirmando = signal(false);
   protected readonly modalConfirmar = signal(false);
   protected readonly modalSolicitud = signal(false);
   protected readonly diaSolicitud = signal('');
-  protected readonly checadaSolicitud = signal<Checada | null>(null);
 
   protected readonly total = computed(() => this.datos()?.minutosTotales ?? 0);
   protected readonly limite = computed(() => this.datos()?.limiteMinutos ?? 46 * 60);
@@ -105,6 +105,8 @@ export class MiRegistro {
     switch (this.datos()?.motivoNoConfirmable) {
       case 'SEMANA_EN_CURSO':
         return 'Podrás confirmarla cuando termine el domingo.';
+      case 'JORNADA_ABIERTA':
+        return 'Tienes una jornada abierta en esta semana: registra tu salida antes de confirmar.';
       case 'SOLICITUDES_PENDIENTES':
         return this.datos()?.solicitudesPendientes === 1
           ? 'Tienes 1 solicitud pendiente en esta semana: podrás confirmarla cuando se resuelva.'
@@ -114,30 +116,41 @@ export class MiRegistro {
     }
   });
 
+  protected readonly diasConAviso = computed(
+    () => this.datos()?.dias.filter((d) => d.incompleta || d.abiertaVencida).length ?? 0,
+  );
+
   constructor() {
-    effect(() => this.cargar(this.lunes()));
+    // switchMap cancela la petición de la semana anterior: ni su respuesta ni su error llegan tarde.
+    toObservable(computed(() => ({ lunes: this.lunes(), recarga: this.recarga() })))
+      .pipe(
+        switchMap(({ lunes }) => {
+          this.cargando.set(true);
+          this.error.set(false);
+          return this.registro.semana(lunes).pipe(
+            map((semana) => ({ semana })),
+            catchError(() => of({ semana: null })),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ semana }) => {
+        if (semana) this.respuesta.set(semana);
+        else this.error.set(true);
+        this.cargando.set(false);
+      });
   }
 
-  protected cargar(lunes = this.lunes()): void {
-    this.cargando.set(true);
-    this.error.set(false);
-    this.registro.semana(lunes).subscribe({
-      next: (s) => {
-        if (s.semana !== this.lunes()) return; // respuesta de una semana anterior a la navegación
-        this.datos.set(s);
-        this.cargando.set(false);
-      },
-      error: () => {
-        this.error.set(true);
-        this.cargando.set(false);
-      },
-    });
+  protected cargar(): void {
+    this.lunesActual.set(lunesDe(Date.now()));
+    this.recarga.update((n) => n + 1);
   }
 
   protected irA(desplazamiento: number): void {
+    this.lunesActual.set(lunesDe(Date.now()));
     const destino = sumarDias(this.lunes(), 7 * desplazamiento);
     void this.router.navigate([], {
-      queryParams: { semana: destino === this.lunesActual ? null : destino },
+      queryParams: { semana: destino === this.lunesActual() ? null : destino },
       replaceUrl: true,
     });
   }
@@ -164,7 +177,6 @@ export class MiRegistro {
 
   protected solicitarDia(dia: DiaRegistro): void {
     this.diaSolicitud.set(dia.fecha);
-    this.checadaSolicitud.set(null);
     this.modalSolicitud.set(true);
   }
 

@@ -171,3 +171,23 @@ const formatoDiaCorto = new Intl.DateTimeFormat(LOCALE_MX, {
 export function diaCortoClave(clave: string): string {
   return formatoDiaCorto.format(new Date(`${clave}T12:00:00Z`)).replace(/\./g, '');
 }
+
+const formatoFechaCorta = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+});
+const formatoFechaCortaAnio = new Intl.DateTimeFormat(LOCALE_MX, {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** `30 nov` (o `30 nov 2026`) para una clave `YYYY-MM-DD`. */
+export function fechaCortaClave(clave: string, conAnio = false): string {
+  return (conAnio ? formatoFechaCortaAnio : formatoFechaCorta)
+    .format(new Date(`${clave}T12:00:00Z`))
+    .replace(/\./g, '')
+    .replace(/ de /g, ' ');
+}

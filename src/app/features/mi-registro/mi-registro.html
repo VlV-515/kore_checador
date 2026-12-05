@@ -177,6 +177,15 @@
     Confirmo que el registro de esta semana ({{ formatoHoras(total()) }}) refleja mi jornada. Se
     guardará la fecha y hora de la confirmación.
   </p>
+  @if (diasConAviso()) {
+    <p
+      class="mt-3 flex items-start gap-2 rounded-k border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-fg"
+    >
+      <k-icon name="alert-triangle" [size]="16" class="mt-0.5 shrink-0 text-warning" />
+      {{ diasConAviso() === 1 ? 'Un día no tiene' : diasConAviso() + ' días no tienen' }} salida
+      registrada y no suman horas. Si falta una checada, solicita la corrección antes de confirmar.
+    </p>
+  }
   <k-button
     kModalAcciones
     label="Cancelar"
@@ -192,9 +201,4 @@
   />
 </k-modal>
 
-<app-nueva-solicitud
-  [(abierto)]="modalSolicitud"
-  [fecha]="diaSolicitud()"
-  [checada]="checadaSolicitud()"
-  (creada)="cargar()"
-/>
+<app-nueva-solicitud [(abierto)]="modalSolicitud" [fecha]="diaSolicitud()" (creada)="cargar()" />

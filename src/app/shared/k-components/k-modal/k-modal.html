@@ -1,0 +1,39 @@
+<ng-template #plantilla>
+  <div class="flex w-full justify-center p-4">
+    <div
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="idTitulo"
+      [attr.aria-describedby]="descripcion() ? idDescripcion : null"
+      class="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-k-lg border border-line-strong bg-surface text-fg shadow-2xl"
+      [class.max-w-sm]="tamano() === 'sm'"
+      [class.max-w-lg]="tamano() === 'md'"
+      [class.max-w-3xl]="tamano() === 'lg'"
+    >
+      <header class="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div class="min-w-0">
+          <h2 [id]="idTitulo" class="text-lg font-semibold">{{ titulo() }}</h2>
+          @if (descripcion()) {
+            <p [id]="idDescripcion" class="mt-1 text-sm text-muted">{{ descripcion() }}</p>
+          }
+        </div>
+        <k-button
+          label="Cerrar"
+          icon="x"
+          color="transparent"
+          size="sm"
+          [soloIcono]="true"
+          (onClick)="cerrar()"
+        />
+      </header>
+      <div class="flex-1 overflow-y-auto px-5 py-4">
+        <ng-content />
+      </div>
+      <footer class="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3 empty:hidden">
+        <ng-content select="[kModalAcciones]" />
+      </footer>
+    </div>
+  </div>
+</ng-template>

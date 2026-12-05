@@ -169,3 +169,8 @@
     }
   }
 }
+
+/* Fondo del k-modal / k-drawer (el backdrop del CDK vive fuera del componente) */
+.k-modal-fondo {
+  background-color: var(--k-overlay);
+}

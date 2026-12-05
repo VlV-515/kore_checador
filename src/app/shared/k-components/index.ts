@@ -14,3 +14,6 @@ export * from './k-checkbox/k-checkbox';
 export * from './k-avatar/k-avatar';
 export * from './k-drawer/k-drawer';
 export * from './k-menu/k-menu';
+export * from './k-badge/k-badge';
+export * from './k-stat/k-stat';
+export * from './k-timeline/k-timeline';

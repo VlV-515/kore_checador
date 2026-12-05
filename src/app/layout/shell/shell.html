@@ -1,0 +1,119 @@
+<a
+  href="#contenido"
+  (click)="saltarAlContenido($event)"
+  class="sr-only z-50 rounded-k bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+  >Saltar al contenido</a
+>
+
+<ng-template #navegacion>
+  <nav aria-label="Principal" class="flex flex-col gap-6">
+    @for (grupo of grupos(); track grupo.titulo) {
+      <div>
+        <p class="px-3 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+          {{ grupo.titulo }}
+        </p>
+        <ul class="flex flex-col gap-0.5">
+          @for (item of grupo.items; track item.ruta) {
+            <li>
+              <a
+                [routerLink]="item.ruta"
+                routerLinkActive="bg-surface-2 text-fg border-line-strong"
+                #rla="routerLinkActive"
+                [routerLinkActiveOptions]="{ exact: !!item.exacto }"
+                [attr.aria-current]="rla.isActive ? 'page' : null"
+                (click)="menuMovil.set(false)"
+                class="flex items-center gap-3 rounded-k border border-transparent px-3 py-2 text-sm text-muted no-underline hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <k-icon [name]="item.icon" [size]="18" [class.text-accent-fg]="rla.isActive" />
+                {{ item.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </nav>
+</ng-template>
+
+<!-- Sidebar escritorio -->
+<aside
+  class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex"
+>
+  <a
+    routerLink="/"
+    class="flex h-14 items-center gap-2.5 border-b border-line px-5 text-fg no-underline"
+    aria-label="Kore Checador, inicio"
+  >
+    <k-logo [alto]="26" class="text-accent" etiqueta="" />
+    <span class="font-semibold tracking-tight">Kore <span class="text-muted">Checador</span></span>
+  </a>
+  <div class="flex-1 overflow-y-auto px-3 py-5">
+    <ng-container *ngTemplateOutlet="navegacion" />
+  </div>
+  <div class="border-t border-line px-5 py-3">
+    <a routerLink="/componentes" class="text-xs text-muted">Design system</a>
+  </div>
+</aside>
+
+<div class="flex min-w-0 flex-1 flex-col">
+  <header
+    class="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface px-3 sm:px-5"
+  >
+    <div class="flex items-center gap-2">
+      <span class="lg:hidden">
+        <k-button
+          label="Abrir menú"
+          icon="menu"
+          color="transparent"
+          [soloIcono]="true"
+          (onClick)="menuMovil.set(true)"
+        />
+      </span>
+      <a
+        routerLink="/"
+        class="flex items-center gap-2 text-fg no-underline lg:hidden"
+        aria-label="Kore Checador, inicio"
+      >
+        <k-logo [alto]="24" class="text-accent" etiqueta="" />
+        <span class="hidden font-semibold sm:inline"
+          >Kore <span class="text-muted">Checador</span></span
+        >
+      </a>
+    </div>
+    <div class="flex items-center gap-1">
+      <app-tema-toggle />
+      @if (auth.persona(); as persona) {
+        <k-menu
+          [label]="'Cuenta de ' + persona.nombre"
+          [items]="opcionesCuenta"
+          (seleccion)="alElegirCuenta($event)"
+        >
+          <k-avatar [nombre]="persona.nombre" size="sm" />
+          <span class="hidden max-w-40 truncate text-sm sm:inline">{{ persona.nombre }}</span>
+          <k-icon name="chevron-down" [size]="16" class="text-muted" />
+          <div
+            kMenuEncabezado
+            class="mb-1 border-b border-line px-3 pt-2 pb-2.5"
+            role="presentation"
+          >
+            <p class="truncate text-sm font-semibold text-fg">{{ persona.nombre }}</p>
+            <p class="truncate text-xs text-muted">{{ persona.correo }}</p>
+            <span
+              class="mt-1 inline-block rounded px-1.5 py-0.5 text-[11px]"
+              [class]="auth.esAdmin() ? 'bg-special/15 text-special' : 'bg-info/15 text-info'"
+              >{{ etiquetaRol() }}</span
+            >
+          </div>
+        </k-menu>
+      }
+    </div>
+  </header>
+
+  <main id="contenido" class="flex-1" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>
+
+<k-drawer [(abierto)]="menuMovil" titulo="Menú" lado="izquierda" ancho="sm">
+  <ng-container *ngTemplateOutlet="navegacion" />
+</k-drawer>

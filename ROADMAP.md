@@ -7,7 +7,7 @@ Demo: https://vlv-515.github.io/kore_checador/
 
 | # | Entrega | Jira | Estado | Commits | Tag |
 |---|---|---|---|---|---|
-| 0 | Base | KE20-9483 | Pendiente | — | — |
+| 0 | Base | KE20-9483 | Aprobada (auto) | `124f6b8..entrega-0` | `entrega-0` |
 | 1 | Autenticación y shell | KE20-9484 | Pendiente | — | — |
 | 2 | Checar (home del empleado) | KE20-9485 | Pendiente | — | — |
 | 3 | Mi registro y solicitudes | KE20-9486 | Pendiente | — | — |
@@ -19,7 +19,7 @@ Demo: https://vlv-515.github.io/kore_checador/
 
 ## Checklist
 
-- [ ] Entrega 0 — KE20-9483 · Base
+- [x] Entrega 0 — KE20-9483 · Base
 - [ ] Entrega 1 — KE20-9484 · Autenticación y shell
 - [ ] Entrega 2 — KE20-9485 · Checar
 - [ ] Entrega 3 — KE20-9486 · Mi registro y solicitudes

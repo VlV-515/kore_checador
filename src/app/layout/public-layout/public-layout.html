@@ -1,0 +1,23 @@
+<a
+  href="#contenido"
+  class="sr-only z-50 rounded-k bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+  >Saltar al contenido</a
+>
+<header class="sticky top-0 z-40 border-b border-line bg-surface">
+  <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+    <a
+      routerLink="/"
+      class="flex items-center gap-2.5 text-fg no-underline"
+      aria-label="Kore Checador, inicio"
+    >
+      <k-logo [alto]="28" class="text-accent" etiqueta="" />
+      <span class="text-base font-semibold tracking-tight"
+        >Kore <span class="text-muted">Checador</span></span
+      >
+    </a>
+    <app-tema-toggle />
+  </div>
+</header>
+<main id="contenido" class="flex-1" tabindex="-1">
+  <router-outlet />
+</main>

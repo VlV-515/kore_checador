@@ -23,7 +23,10 @@ import {
   ChecadaRota,
   EntidadBitacora,
   Lista,
+  OrigenChecada,
   PersonaAdmin,
+  Rol,
+  TipoChecada,
   VerificacionIntegridad,
 } from '../../../core/models';
 import { AreasService } from '../../../core/services/areas.service';
@@ -49,11 +52,22 @@ import {
   CAMPO_BITACORA,
   ENTIDAD_BITACORA,
 } from '../../../shared/presentacion/bitacora';
+import {
+  ESTADO_SOLICITUD,
+  ORIGEN_CHECADA,
+  TIPO_CHECADA,
+} from '../../../shared/presentacion/checadas';
+import { ESTADO_PERSONA, ROL_PERSONA } from '../../../shared/presentacion/personas';
 
 const TAMANO_PAGINA = 20;
 const TODOS = 'todos';
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+/** Estados de persona y de solicitud con su etiqueta (los dos aparecen como `estado`). */
+const ESTADOS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(ESTADO_PERSONA).map(([k, v]) => [k, v.label])),
+  ...Object.fromEntries(Object.entries(ESTADO_SOLICITUD).map(([k, v]) => [k, v.label])),
+};
 
 interface Filtro {
   actorId: string;
@@ -104,7 +118,7 @@ export class BitacoraPagina {
   protected readonly tamanoPagina = TAMANO_PAGINA;
   protected readonly columnas: KTableColumna[] = [
     { clave: 'fecha', titulo: 'Fecha y hora' },
-    { clave: 'actor', titulo: 'Quién' },
+    { clave: 'actor', titulo: 'Quién', ocultarEnMovil: true },
     { clave: 'accion', titulo: 'Acción' },
     { clave: 'detalle', titulo: 'Detalle', ocultarEnMovil: true },
   ];
@@ -331,6 +345,10 @@ export class BitacoraPagina {
     }
     if (typeof v === 'string') {
       if (campo === 'areaId') return this.nombreArea()(v);
+      if (campo === 'tipo' && v in TIPO_CHECADA) return TIPO_CHECADA[v as TipoChecada].label;
+      if (campo === 'origen' && v in ORIGEN_CHECADA) return ORIGEN_CHECADA[v as OrigenChecada];
+      if (campo === 'rol' && v in ROL_PERSONA) return ROL_PERSONA[v as Rol];
+      if (campo === 'estado') return ESTADOS[v] ?? v;
       if (campo === 'personaId') return this.nombrePersona()(v);
       if (ISO.test(v)) return fechaHoraMx(v);
       return v;
